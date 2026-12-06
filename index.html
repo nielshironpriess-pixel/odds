@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Odds · kampanalyse</title>
+<meta name="theme-color" content="#0f5a37">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Odds">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a sharp matchday analyst: confident numbers, honest about uncertainty
+   IDEA: a floodlit matchday programme crossed with a betting slip
+   PICTURE: the match card: pitch markings, both teams in scoreboard type, a 1-X-2 probability bar and the best bet stamped big
+   COLOUR and TYPE: pitch green field, chalk white lines, one hot orange for the pick; Barlow Condensed scoreboard + Barlow
+   LAYOUT: pitch band on top (card), then form left / result right, history and chat below; stacks under 860px */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f1,#0a120e);--paper:light-dark(#ffffff,#121d17);--sunk:light-dark(#e9eee8,#18261e);
+--ink:light-dark(#10201a,#e6efe9);--muted:light-dark(#53665c,#9db1a5);--line:light-dark(#d5ded6,#25362c);
+--pitch:light-dark(#0f5a37,#0d3d26);--pitch2:light-dark(#12683f,#11492e);--chalk:#f4f8f2;
+--hot:light-dark(#e8501f,#ff7a45);--hot-soft:light-dark(#fde6dc,#3a1d12);
+--good:light-dark(#0f7a47,#5fd39a);--bad:light-dark(#b3261e,#f2867e);
+--disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow","Segoe UI",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--disp);margin:0;line-height:1.05;text-wrap:balance;letter-spacing:.005em}
+h2{font-size:28px}h3{font-size:20px}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.muted{color:var(--muted)}.small{font-size:14px}
+/* hero */
+.hero{background:var(--pitch);color:var(--chalk);padding:calc(22px + env(safe-area-inset-top,0px)) 0 30px;position:relative;overflow:hidden}
+.hero svg.lines{position:absolute;inset:0;width:100%;height:100%;opacity:.16;pointer-events:none}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;position:relative}
+.brand{font-family:var(--disp);font-weight:800;font-size:26px;display:flex;align-items:center;gap:10px}
+.brand svg{width:30px;height:30px}
+.top .note{font-size:14px;opacity:.8}
+.card{position:relative;margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:18px;text-align:center}
+.team{font-family:var(--disp);font-weight:800;font-size:clamp(34px,6vw,64px);line-height:1;overflow-wrap:anywhere}
+.team small{display:block;font-family:var(--body);font-weight:600;font-size:14px;opacity:.75;margin-top:6px;letter-spacing:.02em}
+.vs{font-family:var(--disp);font-size:22px;opacity:.7}
+.score{font-family:var(--disp);font-weight:800;font-size:clamp(40px,7vw,72px);background:rgba(0,0,0,.25);border-radius:14px;padding:4px 18px;white-space:nowrap}
+.meta{position:relative;text-align:center;margin-top:8px;opacity:.85;font-size:15px}
+.bar{position:relative;display:flex;height:44px;border-radius:10px;overflow:hidden;margin-top:20px;background:rgba(0,0,0,.2);font-family:var(--disp);font-weight:700;font-size:18px}
+.bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;transition:width .6s ease;overflow:hidden}
+.bar .h{background:var(--chalk);color:#10201a}.bar .d{background:rgba(255,255,255,.35)}.bar .a{background:#0a2a1a}
+.pick{position:relative;margin:22px auto 0;max-width:720px;background:var(--hot);color:#fff;border-radius:16px;padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pick .lbl{font-size:14px;font-weight:600;opacity:.9}
+.pick .big{font-family:var(--disp);font-weight:800;font-size:clamp(28px,4.5vw,42px);line-height:1}
+.pick .odd{font-family:var(--disp);font-weight:800;font-size:clamp(28px,4.5vw,42px);background:rgba(0,0,0,.2);border-radius:10px;padding:2px 12px;white-space:nowrap}
+.pick.idle{background:rgba(0,0,0,.22);box-shadow:none}
+/* main */
+main{padding:28px 0 40px}
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
+.stack{display:flex;flex-direction:column;gap:14px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:5px}
+.f{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea.f{min-height:96px;resize:vertical}
+.f:focus{outline:none;border-color:var(--pitch2);box-shadow:0 0 0 3px color-mix(in srgb,var(--pitch2) 25%,transparent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.odds{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.odds label{font-size:13px;margin-bottom:3px;color:var(--muted)}
+.odds input{text-align:right}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-weight:600;cursor:pointer;padding:6px 10px}
+.seg button[aria-pressed=true]{background:var(--pitch);color:var(--chalk);border-color:var(--pitch)}
+.btn{min-height:48px;border:0;border-radius:12px;background:var(--pitch);color:var(--chalk);font-weight:700;font-size:17px;cursor:pointer;padding:10px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.hot{background:var(--hot);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:38px;font-size:14px;padding:6px 12px}
+details.more summary{cursor:pointer;font-weight:600;min-height:32px}
+.status{display:flex;align-items:center;gap:10px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--hot);animation:p 1s infinite alternate}
+@keyframes p{to{opacity:.25;transform:scale(.7)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--muted)}
+/* result */
+.sec{margin-top:22px}
+.sec h3{margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.best td{background:var(--hot-soft)}
+.pos{color:var(--good);font-weight:700}.neg{color:var(--bad)}
+.fac{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fac b{font-family:var(--disp);font-size:18px}
+.lean{display:flex;height:8px;border-radius:4px;background:var(--sunk);margin-top:6px;position:relative}
+.lean i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--pitch2)}
+.lean::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--muted)}
+.pill{display:inline-block;border-radius:999px;background:var(--sunk);padding:2px 10px;font-size:13px;font-weight:600}
+ul.chk{margin:0;padding-left:20px}ul.chk li{margin:4px 0}
+.conf{display:flex;gap:4px}.conf i{width:22px;height:8px;border-radius:3px;background:var(--sunk)}.conf i.on{background:var(--hot)}
+.chat{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.msg{padding:10px 14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{background:var(--sunk);align-self:flex-end;max-width:85%}.msg.a{background:var(--paper);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.warn{background:var(--hot-soft);border-radius:12px;padding:12px 14px;font-size:15px}
+footer{background:var(--pitch);color:var(--chalk);padding:24px 0;font-size:15px}
+footer a{color:var(--chalk)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr);gap:6px}.vs{display:none}.score{justify-self:center}
+ table{font-size:13px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack-t td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}
+ .fac{grid-template-columns:minmax(0,1fr)}}
+/* v2 */
+.bets{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.bet{background:rgba(0,0,0,.22);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.bet.main{background:var(--hot);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.bet .k{font-size:13px;font-weight:700;opacity:.9}
+.bet .s{font-family:var(--disp);font-weight:800;font-size:clamp(22px,2.6vw,30px);line-height:1.05}
+.bet .o{display:flex;gap:10px;flex-wrap:wrap;font-weight:600;font-size:15px}
+.bet .o b{font-family:var(--disp);font-size:22px}
+.bet p{font-size:14px;opacity:.92}
+.bet button{align-self:flex-start;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;min-height:38px;padding:6px 12px;font-weight:600;cursor:pointer}
+@media(max-width:760px){.bets{grid-template-columns:minmax(0,1fr)}}
+.budget{display:flex;align-items:center;gap:8px;font-size:14px}
+.budget input{width:90px;border-radius:10px;border:0;padding:8px 10px;font-size:16px;text-align:right;background:rgba(255,255,255,.15);color:#fff;min-height:40px}
+.matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.m{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:44px}
+.m[aria-pressed=true]{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+.m .t{font-family:var(--disp);font-weight:700;font-size:20px;line-height:1.1}
+.m .p{font-size:14px;color:var(--hot);font-weight:700}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.req{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;flex-wrap:wrap}
+a.src{color:var(--ink);text-decoration-color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <svg class="lines" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="#fff" stroke-width="3">
+    <rect x="20" y="20" width="960" height="360"/><line x1="500" y1="20" x2="500" y2="380"/><circle cx="500" cy="200" r="70"/>
+    <rect x="20" y="110" width="120" height="180"/><rect x="860" y="110" width="120" height="180"/><circle cx="500" cy="200" r="4" fill="#fff"/>
+  </svg>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f4f8f2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="#10201a"/><path d="M16 2v7M21 12.6l6.5-2.3M19.1 18.5l4 5.5M12.9 18.5l-4 5.5M11 12.6l-6.5-2.3" stroke="#10201a" stroke-width="1.6"/></svg>Odds</div>
+      <label class="budget" for="budget">Jeg vil spille for <input id="budget" inputmode="decimal" value="100"> kr.</label>
+    </div>
+    <div class="card">
+      <div class="team" id="cHome">Hjemmehold<small>Hjemme</small></div>
+      <div><div class="score" id="cScore">– : –</div><div class="vs">mest sandsynlige resultat</div></div>
+      <div class="team" id="cAway">Udehold<small>Ude</small></div>
+    </div>
+    <div class="meta" id="cMeta">Henter kampe …</div>
+    <form class="row" id="codeBox" hidden style="position:relative;justify-content:center;margin-top:14px"><input class="f" id="codeIn" style="max-width:220px" placeholder="Appens kode" autocomplete="current-password"><button class="btn hot" type="submit">Lås op</button></form>
+    <div class="bar" id="cBar"><div class="h" style="width:33.4%">1</div><div class="d" style="width:33.3%">X</div><div class="a" style="width:33.3%">2</div></div>
+    <div class="bets" id="bets"><div class="bet main"><div class="k">Hej Niels</div><div class="s">Vælg en kamp nedenfor, eller bed mig analysere en ny.</div></div></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <div class="row" style="justify-content:space-between"><h2>Kommende kampe</h2><span class="muted small" id="feedNote"></span></div>
+    <p class="muted small" style="margin:4px 0 12px">Jeg finder selv de vigtigste kampe de næste tre døgn. Tryk på en kamp, så researcher jeg skader, nyheder, opstillinger, vejr, form og danske odds. <button class="btn sm ghost" type="button" id="reload" style="margin-left:6px">Find nye kampe</button></p>
+    <div class="matches" id="matches"><div class="empty">Ingen analyser endnu.</div></div>
+  </section>
+
+  <div class="grid sec">
+    <form class="panel stack" id="reqForm" autocomplete="off">
+      <h2>Analyser en bestemt kamp</h2>
+      <p class="muted small">Skriv kampen, så går jeg i dybden med det samme. Det tager typisk 1 til 3 minutter.</p>
+      <div class="two">
+        <div><label for="rHome">Hjemmehold</label><input class="f" id="rHome" required placeholder="Arsenal"></div>
+        <div><label for="rAway">Udehold</label><input class="f" id="rAway" required placeholder="Tottenham"></div>
+      </div>
+      <div class="two">
+        <div><label for="rDate">Dato</label><input class="f" id="rDate" type="date"></div>
+        <div><label for="rComp">Turnering</label><input class="f" id="rComp" placeholder="Premier League"></div>
+      </div>
+      <div><label>Risiko</label><div class="seg" id="risk">
+        <button type="button" data-v="safe" aria-pressed="false">Forsigtig</button>
+        <button type="button" data-v="mid" aria-pressed="true">Balanceret</button>
+        <button type="button" data-v="wild" aria-pressed="false">Vild</button></div></div>
+      <div><label for="rNote">Noget særligt? <span class="muted small">(valgfrit)</span></label><input class="f" id="rNote" placeholder="F.eks. kig efter et målscorer-spil"></div>
+      <button class="btn hot" id="rGo" type="submit">Start research</button>
+      
+      
+    </form>
+
+    <section class="panel" id="detail" aria-live="polite"><div class="empty">Vælg en kamp for at se hele analysen.</div></section>
+  </div>
+
+  <section class="panel sec" id="chatSec" hidden>
+    <h3>Spørg om kampen</h3>
+    <p class="muted small">F.eks. "Er der et sikrere spil?" eller "Hvad hvis Saka ikke starter?"</p>
+    <div class="chat" id="chat"></div>
+    <form class="row" id="chatForm" style="margin-top:10px"><input class="f" id="chatIn" style="flex:1" placeholder="Skriv et spørgsmål"><button class="btn" type="submit">Spørg</button></form>
+  </section>
+
+  <section class="panel sec">
+    <div class="row" style="justify-content:space-between"><h3>Dine spil</h3><span id="roi" class="pill"></span></div>
+    <div id="hist" style="margin-top:10px"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap stack">
+    <p><b>Kun til underholdning.</b> Ingen analyse kan forudsige en fodboldkamp, og over tid vinder spiludbyderen. Odds i appen er fundet ved researchen og kan have ændret sig: tjek altid hos din spiludbyder. Spil kun for penge, du har råd til at tabe. Du skal være 18 år.</p>
+    <p>Brug for en pause? <a href="https://www.stopspillet.dk">StopSpillet</a> (tlf. 70 22 28 25) giver gratis rådgivning, og du kan udelukke dig selv i <a href="https://www.spillemyndigheden.dk/rofus">ROFUS</a>.</p>
+  </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(n,d=2)=>Number(n).toLocaleString('da-DK',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=p=>Math.round(p*100)+' %';
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)&&x>0?x:null};
+const P=v=>Math.min(.99,Math.max(.01,+v||0));
+const arr=v=>Array.isArray(v)?v:[];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const when=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('da-DK',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/60000);return isNaN(m)?'':m<1?'lige nu':m<60?m+' min. siden':m<1440?Math.round(m/60)+' t. siden':Math.round(m/1440)+' d. siden'};
+const slug=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ø/g,'o').replace(/æ/g,'ae').replace(/å/g,'a').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const mid=m=>slug(m.home)+'--'+slug(m.away);
+
+let fixtures=store.get('odds.fix',[]),an=store.get('odds.an',{}),sel=store.get('odds.sel',null),risk='mid',turns=[],busy={};
+$('budget').value=store.get('odds.budget',100);
+const budget=()=>num($('budget').value)||100;
+$('budget').addEventListener('input',()=>{store.set('odds.budget',$('budget').value);hero()});
+$('risk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;risk=b.dataset.v;for(const x of $('risk').children)x.setAttribute('aria-pressed',x===b)});
+
+/* --- API --- */
+const kode=()=>store.get('odds.kode','');
+async function api(path,opts){
+ const sep=path.includes('?')?'&':'?';
+ const r=await fetch(path+(kode()?sep+'k='+encodeURIComponent(kode()):''),opts);
+ let j={};try{j=await r.json()}catch{}
+ if(r.status===401){showCode();throw new Error('kode')}
+ if(!r.ok)throw new Error(j.error||'Noget gik galt');
+ return j;
+}
+function showCode(){$('codeBox').hidden=false;$('codeIn').focus()}
+$('codeBox').addEventListener('submit',e=>{e.preventDefault();store.set('odds.kode',$('codeIn').value.trim());$('codeBox').hidden=true;loadFixtures(true)});
+
+/* --- data --- */
+const purge=()=>{const now=Date.now();for(const k in an){if(an[k].kickoff&&new Date(an[k].kickoff)<now-6*36e5)delete an[k]}store.set('odds.an',an)};
+purge();
+function list(){
+ const now=Date.now(),seen=new Set(),out=[];
+ for(const f of fixtures){const id=mid(f);if(seen.has(id))continue;seen.add(id);if(f.kickoff&&new Date(f.kickoff)<now-3*36e5)continue;out.push({...f,...(an[id]||{}),id})}
+ for(const id in an){if(!seen.has(id))out.push({...an[id],id})}
+ return out.sort((x,y)=>(new Date(x.kickoff)||9e15)-(new Date(y.kickoff)||9e15));
+}
+const cur=()=>list().find(m=>m.id===sel)||null;
+
+async function loadFixtures(force){
+ $('feedNote').textContent=fixtures.length?'Opdaterer …':'Finder kampe … (op til et minut)';
+ try{const j=await api('/api/kampe'+(force?'?n='+Date.now():''));fixtures=j.matches||[];store.set('odds.fix',fixtures);$('feedNote').textContent='Opdateret '+ago(j.fetched)}
+ catch(e){$('feedNote').textContent=e.message==='kode'?'Skriv koden for at fortsætte':'Kunne ikke hente kampe: '+e.message}
+ renderList();if(!sel&&list().length)select(list()[0].id,false,true);else{hero();detail()}
+}
+
+function renderList(){
+ const L=list();
+ if(!L.length){$('matches').innerHTML='<div class="empty">Ingen kampe endnu.</div>';return}
+ $('matches').innerHTML=L.map(m=>`<button class="m" type="button" data-id="${esc(m.id)}" aria-pressed="${m.id===sel}">
+  <span class="muted small">${esc(m.comp)}${m.kickoff?' · '+esc(when(m.kickoff)):''}</span><span class="t">${esc(m.home)} – ${esc(m.away)}</span>
+  <span class="p">${busy[m.id]?'Researcher …':m.bets?.best?esc(m.bets.best.selection)+(num(m.bets.best.odds)?' @ '+nf(num(m.bets.best.odds)):''):'<span class="muted">Tryk for analyse</span>'}</span></button>`).join('');
+}
+$('matches').addEventListener('click',e=>{const b=e.target.closest('.m');if(!b)return;select(b.dataset.id,true)});
+function select(id,scroll,noRun){sel=id;store.set('odds.sel',id);turns=[];$('chat').innerHTML='';renderList();hero();detail();
+ const m=cur();if(m&&!m.bets&&!busy[id]&&!noRun)analyse(m);
+ if(scroll)window.scrollTo({top:0,behavior:'smooth'})}
+
+async function analyse(q,force,note){
+ const id=mid(q);busy[id]=Date.now();renderList();if(sel===id){hero();detail()}
+ const p=new URLSearchParams({home:q.home,away:q.away,comp:q.comp||'',date:(q.kickoff||q.date||'').slice(0,10),risk});
+ if(note)p.set('note',note);if(force)p.set('n',Date.now());
+ try{const a=await api('/api/analyse?'+p);an[mid(a)]=a;if(mid(a)!==id){an[id]=a}store.set('odds.an',an);delete busy[id];
+  if(sel===id||!sel)sel=id;}
+ catch(e){delete busy[id];if(e.message!=='kode')$('detail').innerHTML=`<div class="warn">${esc(q.home)} – ${esc(q.away)}: ${esc(e.message)}</div><div class="row sec"><button class="btn sm" type="button" id="retry">Prøv igen</button></div>`;
+  const r=$('retry');if(r)r.onclick=()=>analyse(q,true);renderList();return}
+ renderList();hero();detail();
+}
+
+function hero(){
+ const m=cur();if(!m)return;
+ $('cHome').innerHTML=esc(m.home)+'<small>Hjemme</small>';$('cAway').innerHTML=esc(m.away)+'<small>Ude</small>';
+ $('cMeta').textContent=[m.comp,when(m.kickoff),m.venue].filter(Boolean).join(' · ');
+ $('cScore').textContent=String(m.likelyScore||'– : –').replace('-',' : ');
+ if(!m.bets){
+  $('cBar').innerHTML='<div class="h" style="width:33.4%">1</div><div class="d" style="width:33.3%">X</div><div class="a" style="width:33.3%">2</div>';
+  $('bets').innerHTML=`<div class="bet main"><div class="k">${busy[m.id]?'Researcher kampen':'Klar til analyse'}</div><div class="s">${busy[m.id]?'Jeg læser skader, nyheder, opstillinger, vejr og danske odds …':'Tryk på kampen for at få mit bud'}</div>${busy[m.id]?'<div class="status"><span class="dot"></span><span>Tager typisk 1 til 3 minutter</span></div>':''}</div>`;return}
+ const p=m.probs||{};const h=P(p.home),d=P(p.draw),a=P(p.away),s=h+d+a;
+ $('cBar').innerHTML=[['h',h/s,'1'],['d',d/s,'X'],['a',a/s,'2']].map(([c,v,l])=>`<div class="${c}" style="width:${(v*100).toFixed(1)}%">${v>.09?l+' '+pct(v):''}</div>`).join('');
+ const scale=budget()/100,B=m.bets||{};
+ const card=(k,lbl,main)=>{const b=B[k];if(!b||!b.selection)return'';const st=Math.round((+b.stake||100)*scale),o=num(b.odds);
+  return `<div class="bet${main?' main':''}"><div class="k">${lbl}</div><div class="s">${esc(b.selection)}</div>
+   <div class="o">${o?`<span>Odds <b>${nf(o)}</b>${b.bookmaker?' hos '+esc(b.bookmaker):''}</span>`:''}<span>Indsats <b>${st} kr.</b></span>${o?`<span>Gevinst <b>${Math.round(st*o)} kr.</b></span>`:''}</div>
+   <div class="small">${b.prob?pct(P(b.prob))+' chance':''}${o&&b.prob?' · værdi '+(P(b.prob)*o-1>0?'+':'')+Math.round((P(b.prob)*o-1)*100)+' %':''}</div>
+   ${b.dk===false||(!b.bookmaker&&m.oddsDk!==true)?'<div class="small" style="font-weight:700">Obs: ikke bekræftet hos en dansk spiludbyder. Tjek din egen side.</div>':''}
+   ${arr(b.compare).length?`<div class="small">${arr(b.compare).map(c=>esc(c.bookmaker)+' '+(num(c.odds)?nf(num(c.odds)):'–')+(c.dk===false?' (UK)':'')).join(' · ')}</div>`:''}
+   <p>${esc(b.why)}</p><button type="button" data-save="${k}">Jeg spiller den</button></div>`};
+ $('bets').innerHTML=card('best','Det giver mest mening',true)+card('safe','Sikrere')+card('risky','Lidt vildere');
+}
+$('bets').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(!b)return;const m=cur();if(!m)return;const x=m.bets[b.dataset.save];
+ const h=store.get('odds.hist',[]);h.unshift({id:Date.now(),date:m.kickoff,match:m.home+' – '+m.away,pick:x.selection,odds:num(x.odds),stake:Math.round((+x.stake||100)*budget()/100),result:'open'});
+ store.set('odds.hist',h.slice(0,60));renderHist();b.textContent='Gemt under Dine spil';b.disabled=true});
+
+function detail(){
+ const m=cur();if(!m)return;
+ if(!m.bets){$('chatSec').hidden=true;$('detail').innerHTML=busy[m.id]?`<div class="status"><span class="dot"></span><span>Researcher ${esc(m.home)} – ${esc(m.away)} …</span></div><p class="muted small" style="margin-top:8px">Jeg søger nettet igennem for skader, nyheder, opstillinger, form, vejr og odds hos danske spiludbydere. Det tager typisk 1 til 3 minutter.</p>`:`<div class="empty">${m.why?esc(m.why)+'<br><br>':''}<button class="btn hot" type="button" id="runA">Analyser ${esc(m.home)} – ${esc(m.away)}</button></div>`;
+  const r=$('runA');if(r)r.onclick=()=>analyse(m);return}
+ const o=m.odds||{},p=m.probs||{};const h=P(p.home),d=P(p.draw),a=P(p.away),s=h+d+a;
+ const ob=m.oddsBook||{};
+ const rows=[['1 · '+m.home,h/s,'h'],['X · uafgjort',d/s,'d'],['2 · '+m.away,a/s,'a'],['Over 2,5 mål',P(p.over25),'o25'],['Under 2,5 mål',1-P(p.over25),'u25'],['Begge scorer',P(p.btts),'by'],['Ikke begge scorer',1-P(p.btts),'bn']]
+  .map(([l,pr,k])=>({l,pr,od:num(o[k]),bk:ob[k]||'',ev:num(o[k])?pr*num(o[k])-1:null}));
+ const conf=Math.max(1,Math.min(5,Math.round(+m.confidence||1)));
+ const inj=(t,list)=>`<div><b>${esc(t)}</b>${arr(list).length?`<ul class="chk">${arr(list).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted small">Ingen kendte fravær</p>'}</div>`;
+ $('detail').innerHTML=`
+ <div class="row" style="justify-content:space-between"><h2>${esc(m.home)} – ${esc(m.away)}</h2><div class="row small muted">Sikkerhed <span class="conf">${[1,2,3,4,5].map(i=>`<i class="${i<=conf?'on':''}"></i>`).join('')}</span></div></div>
+ <p class="muted small" style="margin-top:4px">Researchet ${esc(ago(m.updated))}${m.weather?' · Vejr: '+esc(m.weather):''}</p>
+ <p style="margin-top:10px">${esc(m.summary)}</p>
+ <div class="sec"><h3>Skader og fravær</h3><div class="cols">${inj(m.home,m.injuries?.home)}${inj(m.away,m.injuries?.away)}</div></div>
+ ${arr(m.news).length?`<div class="sec"><h3>Nyheder</h3><ul class="chk">${arr(m.news).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+ <div class="sec"><h3>Det der trækker</h3><p class="muted small">Bjælken viser hvem faktoren hjælper: venstre ${esc(m.away)}, højre ${esc(m.home)}.</p>
+  ${arr(m.factors).map(f=>{const l=Math.max(-2,Math.min(2,+f.lean||0)),w=Math.abs(l)*25;return `<div class="fac"><div><b>${esc(f.name)}</b><div class="lean"><i style="left:${l<0?50-w:50}%;width:${Math.max(w,1)}%"></i></div></div><div>${esc(f.note)}</div></div>`}).join('')}</div>
+ <div class="sec"><h3>Odds mod mine sandsynligheder</h3>${m.oddsDk===true?'':'<p class="warn small" style="margin:6px 0">Nogle odds her er fra udenlandske spiludbydere og kan være højere end hos danske. Tjek din egen side, før du spiller.</p>'}<p class="muted small" style="margin-bottom:6px">${esc(o.source||'')}${m.xg?' · Forventede mål '+nf(+m.xg.home||0,1)+' – '+nf(+m.xg.away||0,1):''}</p>
+  <div class="scroll"><table class="stack-t"><thead><tr><th>Spil</th><th class="n">Chance</th><th class="n">Fair odds</th><th class="n">Bedste odds</th><th>Hvor</th><th class="n">Værdi</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td data-l="Spil">${esc(r.l)}</td><td class="n" data-l="Chance">${pct(r.pr)}</td><td class="n" data-l="Fair odds">${nf(1/r.pr)}</td><td class="n" data-l="Bedste odds">${r.od?nf(r.od):'–'}</td><td data-l="Hvor">${esc(r.bk)||'–'}</td><td class="n ${r.ev>0?'pos':r.ev!=null?'neg':''}" data-l="Værdi">${r.ev!=null?(r.ev>0?'+':'')+Math.round(r.ev*100)+' %':'–'}</td></tr>`).join('')}</tbody></table></div></div>
+ ${arr(m.watch).length?`<div class="sec"><h3>Tjek inden kampstart</h3><ul class="chk">${arr(m.watch).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+ ${arr(m.sources).length?`<div class="sec"><h3>Kilder</h3><ul class="chk small">${arr(m.sources).filter(x=>/^https:\/\//.test(x?.url||'')).map(x=>`<li><a class="src" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a></li>`).join('')}</ul></div>`:''}
+ <div class="row sec"><button class="btn sm ghost" type="button" id="refresh">Research igen med nyeste nyt</button></div>`;
+ $('chatSec').hidden=false;
+ $('refresh').onclick=()=>analyse(m,true,'Opdater analysen med de nyeste nyheder, opstillinger og odds');
+}
+
+/* --- egen kamp --- */
+$('reqForm').addEventListener('submit',e=>{e.preventDefault();
+ const q={home:$('rHome').value.trim(),away:$('rAway').value.trim(),comp:$('rComp').value.trim(),date:$('rDate').value};if(!q.home||!q.away)return;
+ sel=mid(q);store.set('odds.sel',sel);an[sel]=an[sel]||null;if(!an[sel])delete an[sel];
+ if(!list().some(m=>m.id===sel))fixtures.unshift({...q,kickoff:q.date?q.date+'T12:00:00Z':''});
+ renderList();analyse(q,true,$('rNote').value.trim());window.scrollTo({top:0,behavior:'smooth'})});
+
+/* --- chat --- */
+$('chatForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('chatIn').value.trim(),m=cur();if(!q||!m||!m.bets)return;
+ $('chatIn').value='';const u=document.createElement('div');u.className='msg u';u.textContent=q;$('chat').append(u);
+ const b=document.createElement('div');b.className='msg a';b.textContent='Tænker …';$('chat').append(b);
+ turns.push({role:'user',content:q});
+ try{const j=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({match:m,turns,budget:budget()})});b.textContent=j.text;turns.push({role:'assistant',content:j.text})}
+ catch(err){b.textContent=err.message==='kode'?'Skriv koden øverst først.':'Kunne ikke svare lige nu. Prøv igen.';turns.pop()}
+});
+
+/* --- history --- */
+function renderHist(){
+ const h=store.get('odds.hist',[]);
+ if(!h.length){$('hist').innerHTML='<p class="muted">Tryk "Jeg spiller den" på et bud, så gemmes det her, og du kan markere om det gik hjem.</p>';$('roi').textContent='';return}
+ let st=0,ret=0;for(const x of h){if(x.result==='won'||x.result==='lost'){st+=x.stake||0;if(x.result==='won')ret+=(x.stake||0)*(x.odds||0)}}
+ $('roi').textContent=st?`${ret-st>=0?'+':''}${Math.round(ret-st)} kr. på ${Math.round(st)} kr. spillet`:'Ingen afgjorte spil endnu';
+ $('hist').innerHTML=`<div class="scroll"><table class="stack-t"><thead><tr><th>Kamp</th><th>Spil</th><th class="n">Odds</th><th class="n">Indsats</th><th>Resultat</th><th></th></tr></thead><tbody>${h.map(x=>`<tr>
+  <td data-l="Kamp">${esc(x.match)}<div class="muted small">${esc(when(x.date))}</div></td><td data-l="Spil">${esc(x.pick)}</td>
+  <td class="n" data-l="Odds">${x.odds?nf(x.odds):'–'}</td><td class="n" data-l="Indsats">${esc(x.stake)} kr.</td>
+  <td data-l="Resultat"><select class="f" style="min-height:36px;padding:4px 8px" data-res="${x.id}" aria-label="Resultat">${[['open','Afventer'],['won','Vundet'],['lost','Tabt'],['void','Annulleret']].map(([v,l])=>`<option value="${v}"${x.result===v?' selected':''}>${l}</option>`).join('')}</select></td>
+  <td><button class="btn sm ghost" type="button" data-del="${x.id}">Slet</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+$('hist').addEventListener('change',e=>{const id=+e.target.dataset.res;if(!id)return;const h=store.get('odds.hist',[]);const x=h.find(y=>y.id===id);if(x){x.result=e.target.value;store.set('odds.hist',h);renderHist()}});
+$('hist').addEventListener('click',e=>{const id=+e.target.closest('[data-del]')?.dataset.del;if(!id)return;store.set('odds.hist',store.get('odds.hist',[]).filter(y=>y.id!==id));renderHist()});
+$('reload').addEventListener('click',()=>loadFixtures(true));
+
+renderHist();renderList();if(cur()){hero();detail()}
+loadFixtures(false);
+}
+</script>
+</body>
+</html>
