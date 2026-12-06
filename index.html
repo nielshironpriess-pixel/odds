@@ -116,6 +116,25 @@ footer a{color:var(--chalk)}
  table{font-size:13px}.stack-t thead{display:none}.stack-t tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack-t td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack-t td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}
  .fac{grid-template-columns:minmax(0,1fr)}}
 /* v2 */
+.how{background:var(--hot-soft);border-color:transparent}
+.steps{margin:10px 0;padding-left:22px;display:grid;gap:6px}
+.day{font-family:var(--disp);font-size:20px;margin:16px 0 8px;color:var(--muted)}
+.matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.m .go{display:inline-block;margin-top:6px;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;background:var(--sunk);color:var(--ink);align-self:flex-start}
+.m .go.ready{background:var(--hot);color:#fff}
+.m .go.busy{background:var(--pitch);color:var(--chalk)}
+.chip{cursor:pointer;min-height:40px}
+.verdict{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:rgba(255,255,255,.2)}
+.bet .pay{font-size:16px;line-height:1.4}
+.bet .pay b{font-family:var(--disp);font-size:22px}
+details.more{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+details.more>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+details#ownBox>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bet .why{margin:2px 0 0;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.bet .why li{opacity:.95}
+.bet .risk{font-size:13px;opacity:.85}
+.barcap{position:relative;display:flex;justify-content:space-between;font-size:13px;opacity:.85;margin-top:16px;margin-bottom:-12px}
+
 .bets{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
 .bet{background:rgba(0,0,0,.22);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 .bet.main{background:var(--hot);box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -128,7 +147,6 @@ footer a{color:var(--chalk)}
 @media(max-width:760px){.bets{grid-template-columns:minmax(0,1fr)}}
 .budget{display:flex;align-items:center;gap:8px;font-size:14px}
 .budget input{width:90px;border-radius:10px;border:0;padding:8px 10px;font-size:16px;text-align:right;background:rgba(255,255,255,.15);color:#fff;min-height:40px}
-.matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .m{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:12px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:44px}
 .m[aria-pressed=true]{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
 .m .t{font-family:var(--disp);font-weight:700;font-size:20px;line-height:1.1}
@@ -157,48 +175,64 @@ a.src{color:var(--ink);text-decoration-color:var(--muted)}
     </div>
     <div class="meta" id="cMeta">Henter kampe …</div>
     <form class="row" id="codeBox" hidden style="position:relative;justify-content:center;margin-top:14px"><input class="f" id="codeIn" style="max-width:220px" placeholder="Appens kode" autocomplete="current-password"><button class="btn hot" type="submit">Lås op</button></form>
+    <div class="barcap"><span>Hjemmesejr</span><span>Uafgjort</span><span>Udesejr</span></div>
     <div class="bar" id="cBar"><div class="h" style="width:33.4%">1</div><div class="d" style="width:33.3%">X</div><div class="a" style="width:33.3%">2</div></div>
-    <div class="bets" id="bets"><div class="bet main"><div class="k">Hej Niels</div><div class="s">Vælg en kamp nedenfor, eller bed mig analysere en ny.</div></div></div>
+    <div class="bets" id="bets"><div class="bet main"><div class="k">Hej Niels</div><div class="s">Vælg en kamp herunder, så finder jeg det bedste spil.</div></div></div>
   </div>
 </header>
 
 <main class="wrap">
-  <section>
-    <div class="row" style="justify-content:space-between"><h2>Kommende kampe</h2><span class="muted small" id="feedNote"></span></div>
-    <p class="muted small" style="margin:4px 0 12px">Jeg finder selv de vigtigste kampe de næste tre døgn. Tryk på en kamp, så researcher jeg skader, nyheder, opstillinger, vejr, form og danske odds. <button class="btn sm ghost" type="button" id="reload" style="margin-left:6px">Find nye kampe</button></p>
-    <div class="matches" id="matches"><div class="empty">Ingen analyser endnu.</div></div>
+  <section class="panel how" id="how">
+    <div class="row" style="justify-content:space-between"><h3>Sådan bruger du Odds</h3><button class="btn sm plain" type="button" id="howX" aria-label="Skjul">Skjul</button></div>
+    <ol class="steps">
+      <li><b>Vælg en kamp</b> på listen herunder.</li>
+      <li><b>Vent ca. 1 minut</b>, mens jeg læser nyheder, skader, vejr og odds.</li>
+      <li><b>Se mine tre bud</b> øverst: det bedste, et sikrere og et vildere.</li>
+    </ol>
+    <p class="muted small">Første gang en kamp analyseres, koster det ca. 1 til 3 kr. i Claude. Bagefter er den gratis at åbne i en time.</p>
   </section>
 
-  <div class="grid sec">
-    <form class="panel stack" id="reqForm" autocomplete="off">
-      <h2>Analyser en bestemt kamp</h2>
-      <p class="muted small">Skriv kampen, så går jeg i dybden med det samme. Det tager typisk 1 til 3 minutter.</p>
-      <div class="two">
-        <div><label for="rHome">Hjemmehold</label><input class="f" id="rHome" required placeholder="Arsenal"></div>
-        <div><label for="rAway">Udehold</label><input class="f" id="rAway" required placeholder="Tottenham"></div>
-      </div>
-      <div class="two">
-        <div><label for="rDate">Dato</label><input class="f" id="rDate" type="date"></div>
-        <div><label for="rComp">Turnering</label><input class="f" id="rComp" placeholder="Premier League"></div>
-      </div>
-      <div><label>Risiko</label><div class="seg" id="risk">
-        <button type="button" data-v="safe" aria-pressed="false">Forsigtig</button>
-        <button type="button" data-v="mid" aria-pressed="true">Balanceret</button>
-        <button type="button" data-v="wild" aria-pressed="false">Vild</button></div></div>
-      <div><label for="rNote">Noget særligt? <span class="muted small">(valgfrit)</span></label><input class="f" id="rNote" placeholder="F.eks. kig efter et målscorer-spil"></div>
-      <button class="btn hot" id="rGo" type="submit">Start research</button>
-      
-      
-    </form>
+  <section class="sec">
+    <div class="row" style="justify-content:space-between"><h2>Vælg en kamp</h2><button class="btn sm ghost" type="button" id="reload">Opdater listen</button></div>
+    <p class="muted small" id="feedNote" style="margin:4px 0 10px"></p>
+    <div id="matches"><div class="empty">Henter kampe …</div></div>
+    <details class="panel sec" id="ownBox">
+      <summary><b>Kan du ikke finde din kamp?</b> Skriv den selv</summary>
+      <form class="stack" id="reqForm" autocomplete="off" style="margin-top:12px">
+        <div class="two">
+          <div><label for="rHome">Hjemmehold</label><input class="f" id="rHome" required placeholder="F.eks. FC København"></div>
+          <div><label for="rAway">Udehold</label><input class="f" id="rAway" required placeholder="F.eks. Brøndby"></div>
+        </div>
+        <div class="two">
+          <div><label for="rDate">Dato</label><input class="f" id="rDate" type="date"></div>
+          <div><label for="rComp">Turnering <span class="muted small">(valgfri)</span></label><input class="f" id="rComp" placeholder="Superligaen"></div>
+        </div>
+        <div><label for="rNote">Noget særligt? <span class="muted small">(valgfri)</span></label><input class="f" id="rNote" placeholder="F.eks. find et målscorer-spil"></div>
+        <button class="btn hot" id="rGo" type="submit">Analyser kampen</button>
+      </form>
+    </details>
+  </section>
 
-    <section class="panel" id="detail" aria-live="polite"><div class="empty">Vælg en kamp for at se hele analysen.</div></section>
-  </div>
+  <section class="sec">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2>Hvor meget tør du?</h2></div>
+    <div class="seg" id="risk" style="margin-top:8px">
+      <button type="button" data-v="safe" aria-pressed="false">Sikkert</button>
+      <button type="button" data-v="mid" aria-pressed="true">Mellem</button>
+      <button type="button" data-v="wild" aria-pressed="false">Vildt</button></div>
+    <p class="muted small" style="margin-top:6px">Gælder de næste kampe, du analyserer.</p>
+  </section>
+
+  <section class="panel sec" id="detail" aria-live="polite"><div class="empty">Vælg en kamp, så kommer min analyse her.</div></section>
 
   <section class="panel sec" id="chatSec" hidden>
-    <h3>Spørg om kampen</h3>
-    <p class="muted small">F.eks. "Er der et sikrere spil?" eller "Hvad hvis Saka ikke starter?"</p>
+    <h3>Spørg mig om kampen</h3>
+    <div class="chips" style="margin-top:8px" id="sugg">
+      <button class="chip" type="button">Er der et sikrere spil?</button>
+      <button class="chip" type="button">Giv mig et målscorer-spil</button>
+      <button class="chip" type="button">Hvad hvis jeg kun vil spille 50 kr.?</button>
+    </div>
     <div class="chat" id="chat"></div>
-    <form class="row" id="chatForm" style="margin-top:10px"><input class="f" id="chatIn" style="flex:1" placeholder="Skriv et spørgsmål"><button class="btn" type="submit">Spørg</button></form>
+    <form class="row" id="chatForm" style="margin-top:10px"><input class="f" id="chatIn" style="flex:1" placeholder="Skriv dit spørgsmål"><button class="btn" type="submit">Spørg</button></form>
   </section>
 
   <section class="panel sec">
@@ -266,13 +300,19 @@ async function loadFixtures(force){
  renderList();if(!sel&&list().length)select(list()[0].id,false,true);else{hero();detail()}
 }
 
+const dayKey=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('sv-SE',{timeZone:'Europe/Copenhagen'})};
+function dayLabel(k){if(!k)return'Uden dato';const t=new Date(),tk=dayKey(t),tm=dayKey(new Date(+t+864e5));
+ if(k===tk)return'I dag';if(k===tm)return'I morgen';const d=new Date(k+'T12:00:00');const s=d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)}
+const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'})};
 function renderList(){
  const L=list();
- if(!L.length){$('matches').innerHTML='<div class="empty">Ingen kampe endnu.</div>';return}
- $('matches').innerHTML=L.map(m=>`<button class="m" type="button" data-id="${esc(m.id)}" aria-pressed="${m.id===sel}">
-  <span class="muted small">${esc(m.comp)}${m.kickoff?' · '+esc(when(m.kickoff)):''}</span><span class="t">${esc(m.home)} – ${esc(m.away)}</span>
-  <span class="p">${busy[m.id]?'Researcher …':m.bets?.best?esc(m.bets.best.selection)+(num(m.bets.best.odds)?' @ '+nf(num(m.bets.best.odds)):''):'<span class="muted">Tryk for analyse</span>'}</span></button>`).join('');
+ if(!L.length){$('matches').innerHTML='<div class="empty">Ingen kampe endnu. Skriv selv en kamp herunder.</div>';return}
+ const groups=[];for(const m of L){const k=dayKey(m.kickoff);let g=groups.find(x=>x.k===k);if(!g)groups.push(g={k,ms:[]});g.ms.push(m)}
+ $('matches').innerHTML=groups.map(g=>`<div class="day">${esc(dayLabel(g.k))}</div><div class="matches">${g.ms.map(m=>{
+  const st=busy[m.id]?`<span class="go busy">Researcher … ${Math.round((Date.now()-busy[m.id])/1000)} s</span>`:m.bets?.best?.selection?`<span class="go ready">Se mit bud: ${esc(m.bets.best.selection)}</span>`:'<span class="go">Tryk for at analysere</span>';
+  return `<button class="m" type="button" data-id="${esc(m.id)}" aria-pressed="${m.id===sel}"><span class="muted small">${esc(m.comp||'')}${m.kickoff?' · kl. '+esc(hm(m.kickoff)):''}</span><span class="t">${esc(m.home)} – ${esc(m.away)}</span>${st}</button>`}).join('')}</div>`).join('');
 }
+setInterval(()=>{if(Object.keys(busy).length){renderList();const m=cur();if(m&&busy[m.id])hero()}},1000);
 $('matches').addEventListener('click',e=>{const b=e.target.closest('.m');if(!b)return;select(b.dataset.id,true)});
 function select(id,scroll,noRun){sel=id;store.set('odds.sel',id);turns=[];$('chat').innerHTML='';renderList();hero();detail();
  const m=cur();if(m&&!m.bets&&!busy[id]&&!noRun)analyse(m);
@@ -289,6 +329,7 @@ async function analyse(q,force,note){
  renderList();hero();detail();
 }
 
+const STEPS=['Finder kampen og startopstillingerne','Læser skader og karantæner','Tjekker form og indbyrdes opgør','Ser på vejrudsigten','Sammenligner danske odds','Regner det bedste spil ud'];
 function hero(){
  const m=cur();if(!m)return;
  $('cHome').innerHTML=esc(m.home)+'<small>Hjemme</small>';$('cAway').innerHTML=esc(m.away)+'<small>Ude</small>';
@@ -296,18 +337,26 @@ function hero(){
  $('cScore').textContent=String(m.likelyScore||'– : –').replace('-',' : ');
  if(!m.bets){
   $('cBar').innerHTML='<div class="h" style="width:33.4%">1</div><div class="d" style="width:33.3%">X</div><div class="a" style="width:33.3%">2</div>';
-  $('bets').innerHTML=`<div class="bet main"><div class="k">${busy[m.id]?'Researcher kampen':'Klar til analyse'}</div><div class="s">${busy[m.id]?'Jeg læser skader, nyheder, opstillinger, vejr og danske odds …':'Tryk på kampen for at få mit bud'}</div>${busy[m.id]?'<div class="status"><span class="dot"></span><span>Tager typisk 1 til 3 minutter</span></div>':''}</div>`;return}
+  if(busy[m.id]){const sec=Math.round((Date.now()-busy[m.id])/1000),step=STEPS[Math.min(STEPS.length-1,Math.floor(sec/15))];
+   $('bets').innerHTML=`<div class="bet main"><div class="k">Jeg researcher kampen (${sec} s)</div><div class="s">${esc(step)} …</div><div class="status"><span class="dot"></span><span>Tager typisk 1 til 2 minutter. Hold appen åben.</span></div></div>`}
+  else $('bets').innerHTML=`<div class="bet main"><div class="k">Klar</div><div class="s">Tryk på kampen på listen herunder, så finder jeg det bedste spil</div></div>`;
+  return}
  const p=m.probs||{};const h=P(p.home),d=P(p.draw),a=P(p.away),s=h+d+a;
- $('cBar').innerHTML=[['h',h/s,'1'],['d',d/s,'X'],['a',a/s,'2']].map(([c,v,l])=>`<div class="${c}" style="width:${(v*100).toFixed(1)}%">${v>.09?l+' '+pct(v):''}</div>`).join('');
+ $('cBar').innerHTML=[['h',h/s,'1'],['d',d/s,'X'],['a',a/s,'2']].map(([c,v,l])=>`<div class="${c}" style="width:${(v*100).toFixed(1)}%">${v>.09?pct(v):''}</div>`).join('');
  const scale=budget()/100,B=m.bets||{};
- const card=(k,lbl,main)=>{const b=B[k];if(!b||!b.selection)return'';const st=Math.round((+b.stake||100)*scale),o=num(b.odds);
-  return `<div class="bet${main?' main':''}"><div class="k">${lbl}</div><div class="s">${esc(b.selection)}</div>
-   <div class="o">${o?`<span>Odds <b>${nf(o)}</b>${b.bookmaker?' hos '+esc(b.bookmaker):''}</span>`:''}<span>Indsats <b>${st} kr.</b></span>${o?`<span>Gevinst <b>${Math.round(st*o)} kr.</b></span>`:''}</div>
-   <div class="small">${b.prob?pct(P(b.prob))+' chance':''}${o&&b.prob?' · værdi '+(P(b.prob)*o-1>0?'+':'')+Math.round((P(b.prob)*o-1)*100)+' %':''}</div>
-   ${b.dk===false||(!b.bookmaker&&m.oddsDk!==true)?'<div class="small" style="font-weight:700">Obs: ikke bekræftet hos en dansk spiludbyder. Tjek din egen side.</div>':''}
-   ${arr(b.compare).length?`<div class="small">${arr(b.compare).map(c=>esc(c.bookmaker)+' '+(num(c.odds)?nf(num(c.odds)):'–')+(c.dk===false?' (UK)':'')).join(' · ')}</div>`:''}
-   <p>${esc(b.why)}</p><button type="button" data-save="${k}">Jeg spiller den</button></div>`};
- $('bets').innerHTML=card('best','Det giver mest mening',true)+card('safe','Sikrere')+card('risky','Lidt vildere');
+ const card=(k,lbl,main)=>{const b=B[k];if(!b||!b.selection)return'';const st=Math.round((+b.stake||100)*scale),o=num(b.odds),pr=b.prob?P(b.prob):null,ev=o&&pr?pr*o-1:null;
+  const verdict=ev==null?'':ev>.03?'God pris':ev>=-.03?'Fair pris':'Dårlig pris';
+  const why=arr(b.reasons).filter(Boolean);
+  return `<div class="bet${main?' main':''}"><div class="k">${lbl}${verdict?' <span class="verdict">'+verdict+'</span>':''}</div><div class="s">${esc(b.selection)}</div>
+   <div class="pay">${o?`Sæt <b>${st} kr.</b>${b.bookmaker?' hos '+esc(b.bookmaker):''} → du får <b>${Math.round(st*o)} kr.</b>, hvis det går hjem`:`Sæt <b>${st} kr.</b>`}</div>
+   <div class="small">${o?'Odds '+nf(o):''}${pr?' · Chance: ca. '+pct(pr):''}</div>
+   <div class="small" style="font-weight:700;margin-top:4px">Derfor:</div>
+   ${why.length?`<ul class="why">${why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${b.why?`<p>${esc(b.why)}</p>`:''}
+   ${b.against?`<div class="risk"><b>Risiko:</b> ${esc(b.against)}</div>`:''}
+   ${b.dk===false||(!b.bookmaker&&m.oddsDk!==true)?'<div class="small" style="font-weight:700">Obs: oddset er ikke bekræftet hos en dansk side. Tjek din egen.</div>':''}
+   ${arr(b.compare).length>1?`<div class="small">Andre sider: ${arr(b.compare).map(c=>esc(c.bookmaker)+' '+(num(c.odds)?nf(num(c.odds)):'–')+(c.dk===false?' (UK)':'')).join(' · ')}</div>`:''}
+   <button type="button" data-save="${k}">Jeg har spillet den</button></div>`};
+ $('bets').innerHTML=card('best','Mit bedste bud',true)+card('safe','Mere sikkert')+card('risky','Mere vildt');
 }
 $('bets').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(!b)return;const m=cur();if(!m)return;const x=m.bets[b.dataset.save];
  const h=store.get('odds.hist',[]);h.unshift({id:Date.now(),date:m.kickoff,match:m.home+' – '+m.away,pick:x.selection,odds:num(x.odds),stake:Math.round((+x.stake||100)*budget()/100),result:'open'});
@@ -315,7 +364,7 @@ $('bets').addEventListener('click',e=>{const b=e.target.closest('[data-save]');i
 
 function detail(){
  const m=cur();if(!m)return;
- if(!m.bets){$('chatSec').hidden=true;$('detail').innerHTML=busy[m.id]?`<div class="status"><span class="dot"></span><span>Researcher ${esc(m.home)} – ${esc(m.away)} …</span></div><p class="muted small" style="margin-top:8px">Jeg søger nettet igennem for skader, nyheder, opstillinger, form, vejr og odds hos danske spiludbydere. Det tager typisk 1 til 3 minutter.</p>`:`<div class="empty">${m.why?esc(m.why)+'<br><br>':''}<button class="btn hot" type="button" id="runA">Analyser ${esc(m.home)} – ${esc(m.away)}</button></div>`;
+ if(!m.bets){$('chatSec').hidden=true;$('detail').innerHTML=busy[m.id]?`<div class="status"><span class="dot"></span><span>Researcher ${esc(m.home)} – ${esc(m.away)} …</span></div><p class="muted small" style="margin-top:8px">Jeg søger nettet igennem for skader, nyheder, opstillinger, form, vejr og odds hos danske spiludbydere. Det tager typisk 1 til 2 minutter.</p>`:`<div class="empty">${m.why?esc(m.why)+'<br><br>':''}<button class="btn hot" type="button" id="runA">Analyser ${esc(m.home)} – ${esc(m.away)}</button></div>`;
   const r=$('runA');if(r)r.onclick=()=>analyse(m);return}
  const o=m.odds||{},p=m.probs||{};const h=P(p.home),d=P(p.draw),a=P(p.away),s=h+d+a;
  const ob=m.oddsBook||{};
@@ -328,14 +377,16 @@ function detail(){
  <p class="muted small" style="margin-top:4px">Researchet ${esc(ago(m.updated))}${m.weather?' · Vejr: '+esc(m.weather):''}</p>
  <p style="margin-top:10px">${esc(m.summary)}</p>
  <div class="sec"><h3>Skader og fravær</h3><div class="cols">${inj(m.home,m.injuries?.home)}${inj(m.away,m.injuries?.away)}</div></div>
+ <details class="more"><summary>Vis hele analysen (nyheder, odds, kilder)</summary>
  ${arr(m.news).length?`<div class="sec"><h3>Nyheder</h3><ul class="chk">${arr(m.news).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
- <div class="sec"><h3>Det der trækker</h3><p class="muted small">Bjælken viser hvem faktoren hjælper: venstre ${esc(m.away)}, højre ${esc(m.home)}.</p>
+ <div class="sec"><h3>Hvad trækker i hvilken retning</h3><p class="muted small">Bjælken viser hvem faktoren hjælper: venstre ${esc(m.away)}, højre ${esc(m.home)}.</p>
   ${arr(m.factors).map(f=>{const l=Math.max(-2,Math.min(2,+f.lean||0)),w=Math.abs(l)*25;return `<div class="fac"><div><b>${esc(f.name)}</b><div class="lean"><i style="left:${l<0?50-w:50}%;width:${Math.max(w,1)}%"></i></div></div><div>${esc(f.note)}</div></div>`}).join('')}</div>
  <div class="sec"><h3>Odds mod mine sandsynligheder</h3>${m.oddsDk===true?'':'<p class="warn small" style="margin:6px 0">Nogle odds her er fra udenlandske spiludbydere og kan være højere end hos danske. Tjek din egen side, før du spiller.</p>'}<p class="muted small" style="margin-bottom:6px">${esc(o.source||'')}${m.xg?' · Forventede mål '+nf(+m.xg.home||0,1)+' – '+nf(+m.xg.away||0,1):''}</p>
   <div class="scroll"><table class="stack-t"><thead><tr><th>Spil</th><th class="n">Chance</th><th class="n">Fair odds</th><th class="n">Bedste odds</th><th>Hvor</th><th class="n">Værdi</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td data-l="Spil">${esc(r.l)}</td><td class="n" data-l="Chance">${pct(r.pr)}</td><td class="n" data-l="Fair odds">${nf(1/r.pr)}</td><td class="n" data-l="Bedste odds">${r.od?nf(r.od):'–'}</td><td data-l="Hvor">${esc(r.bk)||'–'}</td><td class="n ${r.ev>0?'pos':r.ev!=null?'neg':''}" data-l="Værdi">${r.ev!=null?(r.ev>0?'+':'')+Math.round(r.ev*100)+' %':'–'}</td></tr>`).join('')}</tbody></table></div></div>
  ${arr(m.watch).length?`<div class="sec"><h3>Tjek inden kampstart</h3><ul class="chk">${arr(m.watch).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
  ${arr(m.sources).length?`<div class="sec"><h3>Kilder</h3><ul class="chk small">${arr(m.sources).filter(x=>/^https:\/\//.test(x?.url||'')).map(x=>`<li><a class="src" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a></li>`).join('')}</ul></div>`:''}
+ </details>
  <div class="row sec"><button class="btn sm ghost" type="button" id="refresh">Research igen med nyeste nyt</button></div>`;
  $('chatSec').hidden=false;
  $('refresh').onclick=()=>analyse(m,true,'Opdater analysen med de nyeste nyheder, opstillinger og odds');
@@ -346,7 +397,7 @@ $('reqForm').addEventListener('submit',e=>{e.preventDefault();
  const q={home:$('rHome').value.trim(),away:$('rAway').value.trim(),comp:$('rComp').value.trim(),date:$('rDate').value};if(!q.home||!q.away)return;
  sel=mid(q);store.set('odds.sel',sel);an[sel]=an[sel]||null;if(!an[sel])delete an[sel];
  if(!list().some(m=>m.id===sel))fixtures.unshift({...q,kickoff:q.date?q.date+'T12:00:00Z':''});
- renderList();analyse(q,true,$('rNote').value.trim());window.scrollTo({top:0,behavior:'smooth'})});
+ $('ownBox').open=false;renderList();analyse(q,true,$('rNote').value.trim());window.scrollTo({top:0,behavior:'smooth'})});
 
 /* --- chat --- */
 $('chatForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('chatIn').value.trim(),m=cur();if(!q||!m||!m.bets)return;
@@ -360,7 +411,7 @@ $('chatForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('
 /* --- history --- */
 function renderHist(){
  const h=store.get('odds.hist',[]);
- if(!h.length){$('hist').innerHTML='<p class="muted">Tryk "Jeg spiller den" på et bud, så gemmes det her, og du kan markere om det gik hjem.</p>';$('roi').textContent='';return}
+ if(!h.length){$('hist').innerHTML='<p class="muted">Tryk "Jeg har spillet den" på et bud, så gemmes det her, og du kan markere om det gik hjem.</p>';$('roi').textContent='';return}
  let st=0,ret=0;for(const x of h){if(x.result==='won'||x.result==='lost'){st+=x.stake||0;if(x.result==='won')ret+=(x.stake||0)*(x.odds||0)}}
  $('roi').textContent=st?`${ret-st>=0?'+':''}${Math.round(ret-st)} kr. på ${Math.round(st)} kr. spillet`:'Ingen afgjorte spil endnu';
  $('hist').innerHTML=`<div class="scroll"><table class="stack-t"><thead><tr><th>Kamp</th><th>Spil</th><th class="n">Odds</th><th class="n">Indsats</th><th>Resultat</th><th></th></tr></thead><tbody>${h.map(x=>`<tr>
@@ -372,6 +423,9 @@ function renderHist(){
 $('hist').addEventListener('change',e=>{const id=+e.target.dataset.res;if(!id)return;const h=store.get('odds.hist',[]);const x=h.find(y=>y.id===id);if(x){x.result=e.target.value;store.set('odds.hist',h);renderHist()}});
 $('hist').addEventListener('click',e=>{const id=+e.target.closest('[data-del]')?.dataset.del;if(!id)return;store.set('odds.hist',store.get('odds.hist',[]).filter(y=>y.id!==id));renderHist()});
 $('reload').addEventListener('click',()=>loadFixtures(true));
+if(store.get('odds.howX',false))$('how').hidden=true;
+$('howX').addEventListener('click',()=>{$('how').hidden=true;store.set('odds.howX',true)});
+$('sugg').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;$('chatIn').value=c.textContent;$('chatForm').requestSubmit()});
 
 renderHist();renderList();if(cur()){hero();detail()}
 loadFixtures(false);

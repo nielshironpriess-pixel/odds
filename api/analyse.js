@@ -23,9 +23,9 @@ Svar til sidst KUN med ét JSON-objekt og ingen anden tekst:
 "oddsBook":{"h":"Unibet","d":"Danske Spil","a":"Come On","o25":"bet365","u25":"Come On","by":"LeoVegas","bn":"Unibet"},"oddsDk":true,
 "injuries":{"home":["Spiller (skade, forventet retur)"],"away":[]},"news":["korte nyhedspunkter"],"weather":"kort",
 "factors":[{"name":"Form","lean":1,"note":"lean -2 (klar fordel ude) til 2 (klar fordel hjemme)"}],
-"bets":{"best":{"selection":"Arsenal vinder","market":"1X2","odds":1.70,"bookmaker":"Unibet","dk":true,"compare":[{"bookmaker":"Unibet","odds":1.70,"dk":true}],"prob":0.55,"stake":100,"why":"2-3 sætninger"},"safe":{},"risky":{}},
+"bets":{"best":{"selection":"Arsenal vinder","market":"1X2","odds":1.70,"bookmaker":"Unibet","dk":true,"compare":[{"bookmaker":"Unibet","odds":1.70,"dk":true}],"prob":0.55,"stake":100,"why":"1-2 sætninger i almindeligt sprog: hvorfor netop dette spil","reasons":["konkret grund med tal fra researchen, f.eks. 'Brøndby har spillet under 2,5 mål i 4 af de sidste 5 hjemmekampe'","grund 2","grund 3"],"against":"den største risiko for at spillet taber"},"safe":{},"risky":{}},
 "watch":["ting at tjekke inden kampstart"],"confidence":3,"sources":[{"title":"kilde","url":"https://..."}]}
-Tal skal være tal. 7-9 factors. compare: 2-5 sider, højeste danske først. "oddsDk":false hvis nogen odds ikke er danske. Kun https-links i sources.`;
+Tal skal være tal. Hvert bud SKAL have 2-4 "reasons" med konkrete fakta og tal (form, mål pr. kamp, skader, indbyrdes, vejr, odds-værdi), skrevet så en almindelig fan forstår dem, plus "against". 7-9 factors. compare: 2-5 sider, højeste danske først. "oddsDk":false hvis nogen odds ikke er danske. Kun https-links i sources.`;
 }
 
 export default async function handler(req, res) {
