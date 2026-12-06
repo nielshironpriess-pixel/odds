@@ -4,6 +4,8 @@ Niels' fodbold-app: Claude finder selv de vigtigste kampe de næste tre døgn, g
 opstillinger, form, indbyrdes opgør, vejr og **danske odds**, og foreslår tre spil for 100 kr.
 (det der giver mest mening, et sikrere og et lidt vildere). Kun til underholdning.
 
+Adresse: https://odds-tre-blond.vercel.app
+
 Bygget som Kork og Duddi: almindelig HTML/CSS/JavaScript (ingen build) og Vercel-funktioner, der kalder Claude med web search.
 
 ## Sæt op på Vercel (ca. 5 min.)
