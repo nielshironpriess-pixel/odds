@@ -348,13 +348,13 @@ function hero(){
   const verdict=ev==null?'':ev>.03?'God pris':ev>=-.03?'Fair pris':'Dårlig pris';
   const why=arr(b.reasons).filter(Boolean);
   return `<div class="bet${main?' main':''}"><div class="k">${lbl}${verdict?' <span class="verdict">'+verdict+'</span>':''}</div><div class="s">${esc(b.selection)}</div>
-   <div class="pay">${o?`Sæt <b>${st} kr.</b>${b.bookmaker?' hos '+esc(b.bookmaker):''} → du får <b>${Math.round(st*o)} kr.</b>, hvis det går hjem`:`Sæt <b>${st} kr.</b>`}</div>
+   <div class="pay">${o?`Sæt <b>${st} kr.</b> hos Come On → du får <b>${Math.round(st*o)} kr.</b>, hvis det går hjem`:`Sæt <b>${st} kr.</b>`}</div>
    <div class="small">${o?'Odds '+nf(o):''}${pr?' · Chance: ca. '+pct(pr):''}</div>
    <div class="small" style="font-weight:700;margin-top:4px">Derfor:</div>
    ${why.length?`<ul class="why">${why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${b.why?`<p>${esc(b.why)}</p>`:''}
    ${b.against?`<div class="risk"><b>Risiko:</b> ${esc(b.against)}</div>`:''}
-   ${b.dk===false||(!b.bookmaker&&m.oddsDk!==true)?'<div class="small" style="font-weight:700">Obs: oddset er ikke bekræftet hos en dansk side. Tjek din egen.</div>':''}
-   ${arr(b.compare).length>1?`<div class="small">Andre sider: ${arr(b.compare).map(c=>esc(c.bookmaker)+' '+(num(c.odds)?nf(num(c.odds)):'–')+(c.dk===false?' (UK)':'')).join(' · ')}</div>`:''}
+   ${b.dk===false||(!b.bookmaker&&m.oddsDk!==true)?'<div class="small" style="font-weight:700">Obs: Come Ons odds blev ikke fundet. Tallet er et skøn, så tjek i Come On.</div>':''}
+   ${arr(b.compare).length>1?`<div class="small" style="opacity:.75">Til sammenligning: ${arr(b.compare).map(c=>esc(c.bookmaker)+' '+(num(c.odds)?nf(num(c.odds)):'–')+(c.dk===false?' (UK)':'')).join(' · ')}</div>`:''}
    <button type="button" data-save="${k}">Jeg har spillet den</button></div>`};
  $('bets').innerHTML='<div class="small" style="grid-column:1/-1;opacity:.9">Tre separate enkeltspil: vælg ét af dem. De skal ikke kombineres. Står der to ting i ét bud (f.eks. "vinder og over 2,5 mål"), laver du det i Bet Builder.</div>'+card('best','Mit bedste bud',true)+card('safe','Mere sikkert')+card('risky','Mere vildt');
 }

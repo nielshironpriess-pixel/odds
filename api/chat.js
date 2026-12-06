@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     .filter((t) => t && (t.role === 'user' || t.role === 'assistant') && t.content)
     .map((t) => ({ role: t.role, content: clip(t.content, 2000) }));
   if (!turns.length || turns[turns.length - 1].role !== 'user') return res.status(400).json({ error: 'Skriv et spørgsmål' });
-  const rules = `Du er Niels' fodboldanalytiker. I dag er det ${today()}. Svar kort og konkret på dansk (højst 140 ord). Han vil spille for ${Number(body.budget) || 100} kr. hos danske spiludbydere. Her er din research af kampen som JSON: ${match}
+  const rules = `Du er Niels' fodboldanalytiker. I dag er det ${today()}. Svar kort og konkret på dansk (højst 140 ord). Han vil spille for ${Number(body.budget) || 100} kr. og spiller KUN hos Come On, så foreslå kun spil og odds hos Come On. Her er din research af kampen som JSON: ${match}
 Byg på researchen. Søg kun på nettet, hvis spørgsmålet kræver nyere info. Vær ærlig om usikkerhed, og lov aldrig gevinst.`;
   try {
     const text = await ask(null, { messages: [{ role: 'user', content: rules }, { role: 'assistant', content: 'Forstået. Hvad vil du vide?' }, ...turns], tools: SEARCH(2), effort: 'low', maxTokens: 4000 });
