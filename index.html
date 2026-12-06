@@ -356,7 +356,7 @@ function hero(){
    ${b.dk===false||(!b.bookmaker&&m.oddsDk!==true)?'<div class="small" style="font-weight:700">Obs: oddset er ikke bekræftet hos en dansk side. Tjek din egen.</div>':''}
    ${arr(b.compare).length>1?`<div class="small">Andre sider: ${arr(b.compare).map(c=>esc(c.bookmaker)+' '+(num(c.odds)?nf(num(c.odds)):'–')+(c.dk===false?' (UK)':'')).join(' · ')}</div>`:''}
    <button type="button" data-save="${k}">Jeg har spillet den</button></div>`};
- $('bets').innerHTML=card('best','Mit bedste bud',true)+card('safe','Mere sikkert')+card('risky','Mere vildt');
+ $('bets').innerHTML='<div class="small" style="grid-column:1/-1;opacity:.9">Tre separate enkeltspil: vælg ét af dem. De skal ikke kombineres. Står der to ting i ét bud (f.eks. "vinder og over 2,5 mål"), laver du det i Bet Builder.</div>'+card('best','Mit bedste bud',true)+card('safe','Mere sikkert')+card('risky','Mere vildt');
 }
 $('bets').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(!b)return;const m=cur();if(!m)return;const x=m.bets[b.dataset.save];
  const h=store.get('odds.hist',[]);h.unshift({id:Date.now(),date:m.kickoff,match:m.home+' – '+m.away,pick:x.selection,odds:num(x.odds),stake:Math.round((+x.stake||100)*budget()/100),result:'open'});
