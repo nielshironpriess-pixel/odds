@@ -38,7 +38,7 @@ export default async function handler(req, res) {
   };
   if (!q.home || !q.away) return res.status(400).json({ error: 'Skriv begge hold' });
   try {
-    const text = await ask(prompt(q), { tools: SEARCH(10), effort: 'medium' });
+    const text = await ask(prompt(q), { tools: SEARCH(8), effort: 'medium' });
     const a = lastJson(text);
     if (!a) return res.status(502).json({ error: 'Analysen kunne ikke læses. Prøv igen.' });
     if (a.error) return res.status(404).json({ error: clip(a.error, 300) });

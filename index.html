@@ -282,7 +282,10 @@ $('risk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 const kode=()=>store.get('odds.kode','');
 async function api(path,opts){
  const sep=path.includes('?')?'&':'?';
- const r=await fetch(path+(kode()?sep+'k='+encodeURIComponent(kode()):''),opts);
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),(opts&&opts.wait)||90000);
+ let r;try{r=await fetch(path+(kode()?sep+'k='+encodeURIComponent(kode()):''),{...opts,signal:ac.signal})}
+ catch(e){throw new Error(e.name==='AbortError'?'Det tog for lang tid. Tryk "Prøv igen": er analysen blevet færdig imens, kommer den med det samme.':'Ingen forbindelse. Prøv igen.')}
+ finally{clearTimeout(t)}
  let j={};try{j=await r.json()}catch{}
  if(r.status===401){showCode();throw new Error('kode')}
  if(!r.ok)throw new Error(j.error||'Noget gik galt');
@@ -331,13 +334,15 @@ async function analyse(q,force,note){
  const id=mid(q);busy[id]=Date.now();renderList();if(sel===id){hero();detail()}
  const p=new URLSearchParams({home:q.home,away:q.away,comp:q.comp||'',date:(q.kickoff||q.date||'').slice(0,10),risk});
  if(note)p.set('note',note);if(force)p.set('n',Date.now());
- try{const a=await api('/api/analyse?'+p);an[mid(a)]=a;if(mid(a)!==id){an[id]=a}store.set('odds.an',an);delete busy[id];
+ try{const a=await api('/api/analyse?'+p,{wait:320000});an[mid(a)]=a;if(mid(a)!==id){an[id]=a}store.set('odds.an',an);delete busy[id];
   if(sel===id||!sel)sel=id;}
  catch(e){delete busy[id];if(e.message!=='kode')$('detail').innerHTML=`<div class="warn">${esc(q.home)} – ${esc(q.away)}: ${esc(e.message)}</div><div class="row sec"><button class="btn sm" type="button" id="retry">Prøv igen</button></div>`;
-  const r=$('retry');if(r)r.onclick=()=>analyse(q,true);renderList();return}
+  const r=$('retry');if(r)r.onclick=()=>analyse(q);renderList();return}
  renderList();hero();detail();
 }
 
+// iPhone stopper forbindelsen, når appen ligger i baggrunden. Kommer man tilbage efter >5 min., spørg igen (svaret ligger ofte i cachen).
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;for(const id in busy){if(Date.now()-busy[id]>330000){const m=list().find(x=>x.id===id);delete busy[id];if(m)analyse(m)}}});
 const STEPS=['Finder kampen og startopstillingerne','Læser skader og karantæner','Tjekker form og indbyrdes opgør','Ser på vejrudsigten','Sammenligner danske odds','Regner det bedste spil ud'];
 function hero(){
  const m=cur();if(!m)return;
@@ -347,7 +352,7 @@ function hero(){
  if(!m.bets){
   $('cBar').innerHTML='<div class="h" style="width:33.4%">1</div><div class="d" style="width:33.3%">X</div><div class="a" style="width:33.3%">2</div>';
   if(busy[m.id]){const sec=Math.round((Date.now()-busy[m.id])/1000),step=STEPS[Math.min(STEPS.length-1,Math.floor(sec/15))];
-   $('bets').innerHTML=`<div class="bet main"><div class="k">Jeg researcher kampen (${sec} s)</div><div class="s">${esc(step)} …</div><div class="status"><span class="dot"></span><span>Tager typisk 1 til 2 minutter. Hold appen åben.</span></div></div>`}
+   $('bets').innerHTML=`<div class="bet main"><div class="k">Jeg researcher kampen (${sec} s)</div><div class="s">${esc(step)} …</div><div class="status"><span class="dot"></span><span>Tager typisk 2 til 4 minutter. Hold appen åben: skifter du app, kan iPhone afbryde.</span></div></div>`}
   else $('bets').innerHTML=`<div class="bet main"><div class="k">Klar</div><div class="s">Tryk på kampen på listen herunder, så finder jeg det bedste spil</div></div>`;
   return}
  const p=m.probs||{};const h=P(p.home),d=P(p.draw),a=P(p.away),s=h+d+a;
@@ -373,7 +378,7 @@ $('bets').addEventListener('click',e=>{const b=e.target.closest('[data-save]');i
 
 function detail(){
  const m=cur();if(!m)return;
- if(!m.bets){$('chatSec').hidden=true;$('detail').innerHTML=busy[m.id]?`<div class="status"><span class="dot"></span><span>Researcher ${esc(m.home)} – ${esc(m.away)} …</span></div><p class="muted small" style="margin-top:8px">Jeg søger nettet igennem for skader, nyheder, opstillinger, form, vejr og odds hos danske spiludbydere. Det tager typisk 1 til 2 minutter.</p>`:`<div class="empty">${m.why?esc(m.why)+'<br><br>':''}<button class="btn hot" type="button" id="runA">Analyser ${esc(m.home)} – ${esc(m.away)}</button></div>`;
+ if(!m.bets){$('chatSec').hidden=true;$('detail').innerHTML=busy[m.id]?`<div class="status"><span class="dot"></span><span>Researcher ${esc(m.home)} – ${esc(m.away)} …</span></div><p class="muted small" style="margin-top:8px">Jeg søger nettet igennem for skader, nyheder, opstillinger, form, vejr og odds hos danske spiludbydere. Det tager typisk 2 til 4 minutter.</p>`:`<div class="empty">${m.why?esc(m.why)+'<br><br>':''}<button class="btn hot" type="button" id="runA">Analyser ${esc(m.home)} – ${esc(m.away)}</button></div>`;
   const r=$('runA');if(r)r.onclick=()=>analyse(m);return}
  const o=m.odds||{},p=m.probs||{};const h=P(p.home),d=P(p.draw),a=P(p.away),s=h+d+a;
  const ob=m.oddsBook||{};
