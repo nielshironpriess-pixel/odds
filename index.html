@@ -155,6 +155,15 @@ details#ownBox>summary{cursor:pointer;min-height:40px;display:flex;align-items:c
 @media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
 .req{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;flex-wrap:wrap}
 a.src{color:var(--ink);text-decoration-color:var(--muted)}
+.bbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px}
+.bb{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.bb h4{margin:0;font-family:var(--disp);font-size:19px;line-height:1.15}
+.bb ol{margin:0;padding-left:20px;display:grid;gap:3px;font-weight:600}
+.bb ol span{font-weight:400;color:var(--muted);font-size:14px}
+.bb .tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--sunk)}
+.tag.lo{background:color-mix(in srgb,var(--good) 22%,transparent)}.tag.mi{background:var(--hot-soft)}.tag.hi{background:color-mix(in srgb,var(--bad) 22%,transparent)}
+.bb button{align-self:flex-start}
 </style>
 </head>
 <body>
@@ -356,7 +365,7 @@ function hero(){
    ${b.dk===false||(!b.bookmaker&&m.oddsDk!==true)?'<div class="small" style="font-weight:700">Obs: Come Ons odds blev ikke fundet. Tallet er et skøn, så tjek i Come On.</div>':''}
    ${arr(b.compare).length>1?`<div class="small" style="opacity:.75">Til sammenligning: ${arr(b.compare).map(c=>esc(c.bookmaker)+' '+(num(c.odds)?nf(num(c.odds)):'–')+(c.dk===false?' (UK)':'')).join(' · ')}</div>`:''}
    <button type="button" data-save="${k}">Jeg har spillet den</button></div>`};
- $('bets').innerHTML='<div class="small" style="grid-column:1/-1;opacity:.9">Tre separate enkeltspil: vælg ét af dem. De skal ikke kombineres. Står der to ting i ét bud (f.eks. "vinder og over 2,5 mål"), laver du det i Bet Builder.</div>'+card('best','Mit bedste bud',true)+card('safe','Mere sikkert')+card('risky','Mere vildt');
+ $('bets').innerHTML='<div class="small" style="grid-column:1/-1;opacity:.9">Tre separate enkeltspil: vælg ét af dem. De skal ikke kombineres. Står der to ting i ét bud (f.eks. "vinder og over 2,5 mål"), laver du det i Bet Builder. <a href="#bbSec" style="color:inherit">Se mine bet builders længere nede</a>.</div>'+card('best','Mit bedste bud',true)+card('safe','Mere sikkert')+card('risky','Mere vildt');
 }
 $('bets').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(!b)return;const m=cur();if(!m)return;const x=m.bets[b.dataset.save];
  const h=store.get('odds.hist',[]);h.unshift({id:Date.now(),date:m.kickoff,match:m.home+' – '+m.away,pick:x.selection,odds:num(x.odds),stake:Math.round((+x.stake||100)*budget()/100),result:'open'});
@@ -376,6 +385,7 @@ function detail(){
  <div class="row" style="justify-content:space-between"><h2>${esc(m.home)} – ${esc(m.away)}</h2><div class="row small muted">Sikkerhed <span class="conf">${[1,2,3,4,5].map(i=>`<i class="${i<=conf?'on':''}"></i>`).join('')}</span></div></div>
  <p class="muted small" style="margin-top:4px">Researchet ${esc(ago(m.updated))}${m.weather?' · Vejr: '+esc(m.weather):''}</p>
  <p style="margin-top:10px">${esc(m.summary)}</p>
+ ${builders(m)}
  <div class="sec"><h3>Skader og fravær</h3><div class="cols">${inj(m.home,m.injuries?.home)}${inj(m.away,m.injuries?.away)}</div></div>
  <details class="more"><summary>Vis hele analysen (nyheder, odds, kilder)</summary>
  ${arr(m.news).length?`<div class="sec"><h3>Nyheder</h3><ul class="chk">${arr(m.news).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
@@ -391,6 +401,32 @@ function detail(){
  $('chatSec').hidden=false;
  $('refresh').onclick=()=>analyse(m,true,'Opdater analysen med de nyeste nyheder, opstillinger og odds');
 }
+
+/* --- bet builders --- */
+function builders(m){
+ const L=arr(m.builders).filter(b=>arr(b.legs).length>=2);
+ const head=`<div class="sec" id="bbSec"><h3>Bet builders: flere spil i samme kamp</h3>
+  <p class="muted small">Jeg vælger ben med høj chance, der trækker i samme retning. Husk: hvert ekstra ben gør spillet mere risikabelt end et enkeltspil, og Bet Builder-odds hos spiludbyderne har som regel en større margin end almindelige spil. Derfor holder jeg mig til 2-3 sikre ben.</p>`;
+ if(!L.length)return head+`<p class="small" style="margin-top:8px">${m.builders?esc(m.builderNote||'Jeg fandt ingen bet builders med god nok pris og lav nok risiko i denne kamp. Så er et enkeltspil bedre.'):'Denne analyse er lavet før bet builders kom med. Tryk "Research igen" nederst for at få forslag.'}</p></div>`;
+ const scale=budget()/100;
+ return head+(m.builderNote?`<p class="small" style="margin-top:6px">${esc(m.builderNote)}</p>`:'')+'<div class="bbs">'+L.map((b,i)=>{
+  const legs=arr(b.legs),o=num(b.odds),indep=legs.reduce((x,l)=>x*P(l.prob),1),pr=b.prob?P(b.prob):indep,ev=o?pr*o-1:null,st=Math.round((+b.stake||100)*scale);
+  const rk=pr>=.55?['lo','Lav risiko']:pr>=.4?['mi','Mellem risiko']:['hi','Høj risiko'];
+  const val=ev==null?'':ev>.03?'God pris':ev>=-.03?'Fair pris':'Dårlig pris';
+  return `<div class="bb"><div class="tags"><span class="tag ${rk[0]}">${rk[1]}</span>${val?`<span class="tag">${val}</span>`:''}<span class="tag">${legs.length} ben</span></div>
+   <h4>${esc(b.title||'Bet builder '+(i+1))}</h4>
+   <ol>${legs.map(l=>`<li>${esc(l.selection)}${l.prob?` <span>(ca. ${pct(P(l.prob))})</span>`:''}</li>`).join('')}</ol>
+   <div class="small">${o?'Samlet odds ca. <b>'+nf(o)+'</b> · ':''}Chance for at alle ben går hjem: ca. <b>${pct(pr)}</b></div>
+   ${o?`<div class="small">Sæt ${st} kr. → du får ${Math.round(st*o)} kr., hvis alle ben går hjem</div>`:''}
+   ${b.why?`<p class="small">${esc(b.why)}</p>`:''}
+   ${arr(b.reasons).length?`<ul class="chk small">${arr(b.reasons).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   ${b.against?`<div class="small"><b>Risiko:</b> ${esc(b.against)}</div>`:''}
+   ${b.dk===false?'<div class="small" style="font-weight:700">Oddset er mit skøn. Byg den i Come Ons Bet Builder og se den rigtige pris, før du spiller.</div>':''}
+   <button class="btn sm ghost" type="button" data-bb="${i}">Jeg har spillet den</button></div>`}).join('')+'</div></div>';
+}
+$('detail').addEventListener('click',e=>{const b=e.target.closest('[data-bb]');if(!b)return;const m=cur();if(!m)return;const x=arr(m.builders)[+b.dataset.bb];if(!x)return;
+ const h=store.get('odds.hist',[]);h.unshift({id:Date.now(),date:m.kickoff,match:m.home+' – '+m.away,pick:'Bet builder: '+arr(x.legs).map(l=>l.selection).join(' + '),odds:num(x.odds),stake:Math.round((+x.stake||100)*budget()/100),result:'open'});
+ store.set('odds.hist',h.slice(0,60));renderHist();b.textContent='Gemt under Dine spil';b.disabled=true});
 
 /* --- egen kamp --- */
 $('reqForm').addEventListener('submit',e=>{e.preventDefault();

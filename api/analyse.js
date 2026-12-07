@@ -24,7 +24,9 @@ Svar til sidst KUN med ét JSON-objekt og ingen anden tekst:
 "injuries":{"home":["Spiller (skade, forventet retur)"],"away":[]},"news":["korte nyhedspunkter"],"weather":"kort",
 "factors":[{"name":"Form","lean":1,"note":"lean -2 (klar fordel ude) til 2 (klar fordel hjemme)"}],
 "bets":{"best":{"selection":"Arsenal vinder","market":"1X2","odds":1.70,"bookmaker":"Come On","dk":true,"compare":[{"bookmaker":"Unibet","odds":1.72,"dk":true}],"prob":0.55,"stake":100,"why":"1-2 sætninger i almindeligt sprog: hvorfor netop dette spil","reasons":["konkret grund med tal fra researchen, f.eks. 'Brøndby har spillet under 2,5 mål i 4 af de sidste 5 hjemmekampe'","grund 2","grund 3"],"against":"den største risiko for at spillet taber"},"safe":{},"risky":{}},
+"builders":[{"title":"kort navn, f.eks. 'Favorit + mål'","legs":[{"selection":"Arsenal vinder","prob":0.62},{"selection":"Over 1,5 mål","prob":0.80}],"odds":2.05,"dk":true,"prob":0.55,"stake":100,"why":"1-2 sætninger: hvorfor benene hænger sammen","reasons":["konkret grund med tal","grund 2"],"against":"største risiko"}],"builderNote":"kort: hvordan du har valgt, eller hvorfor der ikke er nogen gode bet builders i kampen",
 "watch":["ting at tjekke inden kampstart"],"confidence":3,"sources":[{"title":"kilde","url":"https://..."}]}
+5. BET BUILDERS (samme kamp, flere ben): foreslå 1-3 bet builders med lav risiko og god pris, sorteret med den sikreste først. Regler: 2-3 ben pr. builder (helst 2). Hvert ben skal have din sandsynlighed på mindst 0,70, og den samlede chance ("prob", hvor du tager højde for at benene hænger sammen) skal helst være mindst 0,45. Vælg ben der trækker i samme retning (f.eks. favorit vinder + over 1,5 mål, under 3,5 mål + favorit ikke taber, dobbeltchance + under 3,5 mål, favorit over 0,5 mål + over 1,5 mål i alt), aldrig ben der modarbejder hinanden. Brug kun markeder, Come On tilbyder i Bet Builder (1X2, dobbeltchance, over/under mål, begge scorer, holdmål, hjørnespark, kort). Undgå spillerspil og korrekt resultat her. "odds" = Come Ons Bet Builder-pris, hvis du finder den (dk:true). Ellers skøn: gang benenes odds, juster for at de hænger sammen, og træk ca. 10 % fra for Bet Builder-marginen; sæt dk:false. Kun forslag hvor prob × odds er tæt på 1 eller højere. Er der ingen fornuftige, så giv en tom liste og forklar i builderNote.
 De tre bud er separate alternativer, ikke en kombination. Er et bud flere ting i samme kamp (f.eks. vinder + over 2,5), så skriv i market at det er en Bet Builder og giv den samlede odds. Tal skal være tal. Hvert bud SKAL have 2-4 "reasons" med konkrete fakta og tal (form, mål pr. kamp, skader, indbyrdes, vejr, odds-værdi), skrevet så en almindelig fan forstår dem, plus "against". 7-9 factors. compare: 0-3 andre danske sider som reference. "oddsDk":false hvis nogen odds ikke er danske. Kun https-links i sources.`;
 }
 
@@ -40,6 +42,8 @@ export default async function handler(req, res) {
     const a = lastJson(text);
     if (!a) return res.status(502).json({ error: 'Analysen kunne ikke læses. Prøv igen.' });
     if (a.error) return res.status(404).json({ error: clip(a.error, 300) });
+    if (!Array.isArray(a.builders)) a.builders = [];
+    a.builders = a.builders.filter((b) => b && Array.isArray(b.legs) && b.legs.length >= 2).slice(0, 3);
     if (!a.probs || !a.bets) return res.status(502).json({ error: 'Analysen var ufuldstændig. Prøv igen.' });
     a.updated = new Date().toISOString();
     a.home = a.home || q.home; a.away = a.away || q.away;
