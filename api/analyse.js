@@ -1,5 +1,7 @@
 // Dyb analyse af én kamp: Claude researcher skader, nyheder, opstillinger, form, vejr og danske odds
 // og foreslår tre spil for 100 kr. Svaret caches i CDN'et i 1 time pr. kamp og risiko.
+import { createHash } from 'node:crypto';
+import { getCache, waitUntil } from '@vercel/functions';
 import { guard, ask, lastJson, clip, today, SEARCH } from './_lib.js';
 
 const RISK = { safe: 'forsigtig (prioriter høj sandsynlighed)', mid: 'balanceret', wild: 'vild (gerne højere odds og kombinationer)' };
@@ -30,27 +32,47 @@ Svar til sidst KUN med ét JSON-objekt og ingen anden tekst:
 De tre bud er separate alternativer, ikke en kombination. Er et bud flere ting i samme kamp (f.eks. vinder + over 2,5), så skriv i market at det er en Bet Builder og giv den samlede odds. Tal skal være tal. Hvert bud SKAL have 2-4 "reasons" med konkrete fakta og tal (form, mål pr. kamp, skader, indbyrdes, vejr, odds-værdi), skrevet så en almindelig fan forstår dem, plus "against". 7-9 factors. compare: 0-3 andre danske sider som reference. "oddsDk":false hvis nogen odds ikke er danske. Kun https-links i sources.`;
 }
 
+// Analysen kører i baggrunden (waitUntil) og gemmes i Vercels Runtime Cache, så den bliver færdig,
+// selvom telefonen lukker appen. Appen spørger /api/job?id=... indtil status er "done".
+export const jobKey = (q) => 'analyse:' + createHash('sha1').update(JSON.stringify([q.home, q.away, q.comp, q.date, q.risk, q.note].map((x) => String(x).toLowerCase()))).digest('hex').slice(0, 20);
+
+const uerr = (m) => Object.assign(new Error(m), { user: true });
+
+async function run(q, id) {
+  const cache = getCache();
+  try {
+    const text = await ask(prompt(q), { tools: SEARCH(8), effort: 'medium' });
+    const a = lastJson(text);
+    if (!a) throw uerr('Analysen kunne ikke læses. Prøv igen.');
+    if (a.error) throw uerr(clip(a.error, 300));
+    if (!Array.isArray(a.builders)) a.builders = [];
+    a.builders = a.builders.filter((b) => b && Array.isArray(b.legs) && b.legs.length >= 2).slice(0, 3);
+    if (!a.probs || !a.bets) throw uerr('Analysen var ufuldstændig. Prøv igen.');
+    a.updated = new Date().toISOString();
+    a.home = a.home || q.home; a.away = a.away || q.away;
+    await cache.set(id, { status: 'done', data: a }, { ttl: 3600 });
+  } catch (e) {
+    console.error(e);
+    const msg = e.user ? e.message : 'Analysen kunne ikke laves lige nu. Prøv igen om lidt.';
+    await cache.set(id, { status: 'error', error: msg }, { ttl: 900 });
+  }
+}
+
 export default async function handler(req, res) {
   if (!guard(req, res)) return;
+  res.setHeader('Cache-Control', 'no-store');
   const q = {
     home: clip(req.query.home, 60).trim(), away: clip(req.query.away, 60).trim(), comp: clip(req.query.comp, 60).trim(),
     date: clip(req.query.date, 20).trim(), risk: ['safe', 'mid', 'wild'].includes(req.query.risk) ? req.query.risk : 'mid', note: clip(req.query.note, 300).trim(),
   };
   if (!q.home || !q.away) return res.status(400).json({ error: 'Skriv begge hold' });
-  try {
-    const text = await ask(prompt(q), { tools: SEARCH(8), effort: 'medium' });
-    const a = lastJson(text);
-    if (!a) return res.status(502).json({ error: 'Analysen kunne ikke læses. Prøv igen.' });
-    if (a.error) return res.status(404).json({ error: clip(a.error, 300) });
-    if (!Array.isArray(a.builders)) a.builders = [];
-    a.builders = a.builders.filter((b) => b && Array.isArray(b.legs) && b.legs.length >= 2).slice(0, 3);
-    if (!a.probs || !a.bets) return res.status(502).json({ error: 'Analysen var ufuldstændig. Prøv igen.' });
-    a.updated = new Date().toISOString();
-    a.home = a.home || q.home; a.away = a.away || q.away;
-    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=600');
-    return res.status(200).json(a);
-  } catch (e) {
-    console.error(e);
-    return res.status(500).json({ error: 'Analysen kunne ikke laves lige nu. Prøv igen om lidt.' });
-  }
+  const id = jobKey(q), cache = getCache();
+  const have = await cache.get(id).catch(() => null);
+  const fresh = have && (have.status === 'done' || (have.status === 'running' && Date.now() - have.started < 320000));
+  if (fresh && !req.query.n) return res.status(200).json({ job: id, ...have });
+  if (have?.status === 'running' && Date.now() - have.started < 320000) return res.status(200).json({ job: id, ...have });
+  const job = { status: 'running', started: Date.now() };
+  await cache.set(id, job, { ttl: 900 });
+  waitUntil(run(q, id));
+  return res.status(202).json({ job: id, ...job });
 }
