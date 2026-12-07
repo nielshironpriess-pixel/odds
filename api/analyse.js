@@ -1,6 +1,5 @@
 // Dyb analyse af én kamp: Claude researcher skader, nyheder, opstillinger, form, vejr og danske odds
 // og foreslår tre spil for 100 kr. Svaret caches i CDN'et i 1 time pr. kamp og risiko.
-import { createHash } from 'node:crypto';
 import { getCache, waitUntil } from '@vercel/functions';
 import { guard, ask, lastJson, clip, today, SEARCH } from './_lib.js';
 
@@ -34,7 +33,7 @@ De tre bud er separate alternativer, ikke en kombination. Er et bud flere ting i
 
 // Analysen kører i baggrunden (waitUntil) og gemmes i Vercels Runtime Cache, så den bliver færdig,
 // selvom telefonen lukker appen. Appen spørger /api/job?id=... indtil status er "done".
-export const jobKey = (q) => 'analyse:' + createHash('sha1').update(JSON.stringify([q.home, q.away, q.comp, q.date, q.risk, q.note].map((x) => String(x).toLowerCase()))).digest('hex').slice(0, 20);
+export const KEY = (id) => 'analyse:' + id;
 
 const uerr = (m) => Object.assign(new Error(m), { user: true });
 
@@ -50,11 +49,15 @@ async function run(q, id) {
     if (!a.probs || !a.bets) throw uerr('Analysen var ufuldstændig. Prøv igen.');
     a.updated = new Date().toISOString();
     a.home = a.home || q.home; a.away = a.away || q.away;
-    await cache.set(id, { status: 'done', data: a }, { ttl: 3600 });
+    const out = { status: 'done', data: a };
+    await cache.set(KEY(id), out, { ttl: 3600 }).catch(() => {});
+    return out;
   } catch (e) {
     console.error(e);
     const msg = e.user ? e.message : 'Analysen kunne ikke laves lige nu. Prøv igen om lidt.';
-    await cache.set(id, { status: 'error', error: msg }, { ttl: 900 });
+    const out = { status: 'error', error: msg, code: e.user ? 502 : 500 };
+    await cache.set(KEY(id), out, { ttl: 900 }).catch(() => {});
+    return out;
   }
 }
 
@@ -66,13 +69,13 @@ export default async function handler(req, res) {
     date: clip(req.query.date, 20).trim(), risk: ['safe', 'mid', 'wild'].includes(req.query.risk) ? req.query.risk : 'mid', note: clip(req.query.note, 300).trim(),
   };
   if (!q.home || !q.away) return res.status(400).json({ error: 'Skriv begge hold' });
-  const id = jobKey(q), cache = getCache();
-  const have = await cache.get(id).catch(() => null);
-  const fresh = have && (have.status === 'done' || (have.status === 'running' && Date.now() - have.started < 320000));
-  if (fresh && !req.query.n) return res.status(200).json({ job: id, ...have });
-  if (have?.status === 'running' && Date.now() - have.started < 320000) return res.status(200).json({ job: id, ...have });
-  const job = { status: 'running', started: Date.now() };
-  await cache.set(id, job, { ttl: 900 });
-  waitUntil(run(q, id));
-  return res.status(202).json({ job: id, ...job });
+  const id = String(req.query.job || '');
+  if (!/^[a-z0-9]{12,40}$/.test(id)) return res.status(400).json({ error: 'Opdater appen' });
+  await getCache().set(KEY(id), { status: 'running', started: Date.now() }, { ttl: 900 }).catch(() => {});
+  // Kører videre med waitUntil, selvom telefonen lukker forbindelsen. Er forbindelsen der stadig, får appen svaret direkte.
+  const p = run(q, id);
+  waitUntil(p);
+  const out = await p;
+  if (out.status === 'done') return res.status(200).json(out.data);
+  return res.status(out.code || 500).json({ error: out.error });
 }

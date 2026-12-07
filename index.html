@@ -335,18 +335,21 @@ const jobs=store.get('odds.jobs',{});const saveJobs=()=>store.set('odds.jobs',jo
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function analyse(q,force,note){
  const id=mid(q);busy[id]=Date.now();renderList();if(sel===id){hero();detail()}
- const p=new URLSearchParams({home:q.home,away:q.away,comp:q.comp||'',date:(q.kickoff||q.date||'').slice(0,10),risk});
+ const job=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+ jobs[id]={job,started:busy[id],q:{home:q.home,away:q.away,comp:q.comp||'',kickoff:q.kickoff||'',date:q.date||''}};saveJobs();
+ const p=new URLSearchParams({home:q.home,away:q.away,comp:q.comp||'',date:(q.kickoff||q.date||'').slice(0,10),risk,job});
  if(note)p.set('note',note);if(force)p.set('n',Date.now());
- try{const j=await api('/api/analyse?'+p);
-  if(j.status==='done'){done(q,id,j.data);return}
-  busy[id]=j.started||Date.now();jobs[id]={job:j.job,started:busy[id],q:{home:q.home,away:q.away,comp:q.comp||'',kickoff:q.kickoff||'',date:q.date||''}};saveJobs();follow(id)}
- catch(e){fail(q,id,e)}
+ try{const a=await api('/api/analyse?'+p,{wait:320000});if(jobs[id]?.job===job||!an[id])done(q,id,a)}
+ catch(e){if(jobs[id]?.job!==job)return;
+  // Forbindelsen blev afbrudt (f.eks. fordi appen blev lukket): serveren arbejder videre, så hent resultatet derfra.
+  if(/forbindelse|lang tid/i.test(e.message)){follow(id);return}
+  fail(q,id,e)}
 }
 const following=new Set();
 async function follow(id){
  if(following.has(id))return;following.add(id);
  try{while(jobs[id]){const J=jobs[id];busy[id]=J.started;
-  let j;try{j=await api('/api/job?id='+encodeURIComponent(J.job),{wait:20000})}catch(e){if(e.message==='kode')throw e;if(/blev ikke fundet/.test(e.message))throw e;await sleep(5000);continue}
+  let j;try{j=await api('/api/job?id='+encodeURIComponent(J.job),{wait:20000})}catch(e){if(e.message==='kode')throw e;if(/blev ikke fundet/.test(e.message)&&Date.now()-J.started>60000)throw e;await sleep(5000);continue}
   if(j.status==='done'){done(J.q,id,j.data);break}
   if(j.status==='error')throw new Error(j.error||'Analysen mislykkedes');
   await sleep(4000)}}
@@ -359,8 +362,9 @@ function fail(q,id,e){delete jobs[id];saveJobs();delete busy[id];
  if(e.message!=='kode'&&sel===id)$('detail').innerHTML=`<div class="warn">${esc(q.home)} – ${esc(q.away)}: ${esc(e.message)}</div><div class="row sec"><button class="btn sm" type="button" id="retry">Prøv igen</button></div>`;
  const r=$('retry');if(r)r.onclick=()=>analyse(q);renderList();if(sel===id)hero()}
 for(const id in jobs){if(Date.now()-jobs[id].started>15*6e4){delete jobs[id];continue}busy[id]=jobs[id].started;follow(id)}saveJobs();
+// follow() spørger kun serveren; svarer den direkte forbindelse først, stopper follow af sig selv.
 
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const id in jobs)follow(id)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const id in jobs)if(Date.now()-jobs[id].started>20000)follow(id)});
 const STEPS=['Finder kampen og startopstillingerne','Læser skader og karantæner','Tjekker form og indbyrdes opgør','Ser på vejrudsigten','Sammenligner danske odds','Regner det bedste spil ud'];
 function hero(){
  const m=cur();if(!m)return;
