@@ -60,6 +60,7 @@
   self.MEDVIND_WEB = {
     // Søger på alle børser. Giver null, hvis kilden ikke svarer.
     search: q => fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.ok ? r.json() : null).catch(() => null),
+    detail: sym => fetch('/api/detail?s=' + encodeURIComponent(sym)).then(r => r.ok ? r.json() : null).catch(() => null),
     // Vises ved start, indtil man logger ind eller vælger at fortsætte uden profil.
     async welcome(sheet, say, next) {
       const s = await status; if (!s.store || s.name || get('gaest')) { next(); return; }

@@ -1,0 +1,512 @@
+{
+"NOVO-B.CO": {
+"c": [
+5,
+0,
+13,
+2,
+5
+],
+"avg": 297.74,
+"lo": 221,
+"hi": 448,
+"cur": "DKK",
+"d": "2026-12-17",
+"src": "https://stockanalysis.com/quote/cph/NOVO.B/forecast/"
+},
+"EVAX": {
+"c": [
+3,
+1,
+0,
+0,
+0
+],
+"avg": 11.25,
+"lo": 9,
+"hi": 16,
+"cur": "USD",
+"d": "2026-10-12",
+"src": "https://stockanalysis.com/stocks/evax/forecast/"
+},
+"BIOMAR.CO": {
+"c": [
+3,
+1,
+1,
+0,
+0
+],
+"avg": 147.6,
+"lo": 135,
+"hi": 160,
+"cur": "DKK",
+"d": "2026-12-03",
+"src": "https://stockanalysis.com/quote/cph/BIOMAR/forecast/"
+},
+"DSV.CO": {
+"c": [
+15,
+4,
+2,
+0,
+0
+],
+"avg": 1825,
+"lo": 1250,
+"hi": 2300,
+"cur": "DKK",
+"d": "2026-10-16",
+"src": "https://stockanalysis.com/quote/cph/DSV/forecast/"
+},
+"MAERSK-B.CO": {
+"c": [
+2,
+0,
+7,
+6,
+4
+],
+"avg": 19488,
+"lo": 11688,
+"hi": 25313,
+"cur": "DKK",
+"d": "2026-12-22",
+"src": "https://stockanalysis.com/quote/cph/MAERSK.B/forecast/"
+},
+"VWS.CO": {
+"c": [
+13,
+2,
+7,
+2,
+1
+],
+"avg": 221.4,
+"lo": 89.98,
+"hi": 289.95,
+"cur": "DKK",
+"d": "2026-12-04",
+"src": "https://stockanalysis.com/quote/cph/VWS/forecast/"
+},
+"ORSTED.CO": {
+"c": [
+12,
+2,
+11,
+0,
+0
+],
+"avg": 172.3,
+"lo": 130,
+"hi": 220,
+"cur": "DKK",
+"d": "2026-09-28",
+"src": "https://stockanalysis.com/quote/cph/ORSTED/forecast/"
+},
+"DANSKE.CO": {
+"c": [
+7,
+3,
+4,
+2,
+0
+],
+"avg": 397.69,
+"lo": 320,
+"hi": 440,
+"cur": "DKK",
+"d": "2026-10-02",
+"src": "https://stockanalysis.com/quote/cph/DANSKE/forecast/"
+},
+"CARL-B.CO": {
+"c": [
+12,
+5,
+5,
+1,
+0
+],
+"avg": 1050,
+"lo": 792,
+"hi": 1520,
+"cur": "DKK",
+"d": "2026-10-02",
+"src": "https://stockanalysis.com/quote/cph/CARL.B/forecast/"
+},
+"COLO-B.CO": {
+"c": [
+3,
+0,
+15,
+1,
+2
+],
+"avg": 463.52,
+"lo": 377,
+"hi": 600,
+"cur": "DKK",
+"d": "2026-10-19",
+"src": "https://stockanalysis.com/quote/cph/COLO.B/forecast/"
+},
+"PNDORA.CO": {
+"c": [
+5,
+1,
+12,
+1,
+0
+],
+"avg": 976.53,
+"lo": 700,
+"hi": 1400,
+"cur": "DKK",
+"d": "2026-12-23",
+"src": "https://stockanalysis.com/quote/cph/PNDORA/forecast/"
+},
+"GMAB.CO": {
+"c": [
+11,
+3,
+2,
+1,
+0
+],
+"avg": 2537,
+"lo": 1400,
+"hi": 2930,
+"cur": "DKK",
+"d": "2026-10-07",
+"src": "https://stockanalysis.com/quote/cph/GMAB/forecast/"
+},
+"NSIS-B.CO": {
+"c": [
+8,
+2,
+4,
+0,
+0
+],
+"avg": 523.29,
+"lo": 440,
+"hi": 600,
+"cur": "DKK",
+"d": "2026-12-21",
+"src": "https://stockanalysis.com/quote/cph/NSIS.B/forecast/"
+},
+"TRYG.CO": {
+"c": [
+4,
+2,
+7,
+1,
+2
+],
+"avg": 164.29,
+"lo": 140,
+"hi": 190,
+"cur": "DKK",
+"d": "2026-10-09",
+"src": "https://stockanalysis.com/quote/cph/TRYG/forecast/"
+},
+"JYSK.CO": {
+"c": [
+1,
+1,
+4,
+0,
+0
+],
+"avg": 1083,
+"lo": 1010,
+"hi": 1170,
+"cur": "DKK",
+"d": "2026-10-05",
+"src": "https://stockanalysis.com/quote/cph/JYSK/forecast/"
+},
+"RBREW.CO": {
+"c": [
+4,
+0,
+10,
+0,
+1
+],
+"avg": 489.27,
+"lo": 420,
+"hi": 570,
+"cur": "DKK",
+"d": "2026-10-15",
+"src": "https://stockanalysis.com/quote/cph/RBREW/forecast/"
+},
+"NKT.CO": {
+"c": [
+6,
+0,
+4,
+0,
+2
+],
+"avg": 988.62,
+"lo": 495.23,
+"hi": 1277,
+"cur": "DKK",
+"d": "2026-10-15",
+"src": "https://stockanalysis.com/quote/cph/NKT/forecast/"
+},
+"AAPL": {
+"c": [
+20,
+6,
+12,
+3,
+3
+],
+"avg": 350.33,
+"lo": 250,
+"hi": 425,
+"cur": "USD",
+"d": "2026-12-21",
+"src": "https://stockanalysis.com/stocks/aapl/forecast/"
+},
+"MSFT": {
+"c": [
+41,
+14,
+3,
+0,
+0
+],
+"avg": 634.14,
+"lo": 440,
+"hi": 870,
+"cur": "USD",
+"d": "2026-12-18",
+"src": "https://stockanalysis.com/stocks/msft/forecast/"
+},
+"NVDA": {
+"c": [
+40,
+11,
+12,
+0,
+2
+],
+"avg": 231.21,
+"lo": 135,
+"hi": 350,
+"cur": "USD",
+"d": "2026-12-21",
+"src": "https://stockanalysis.com/stocks/nvda/forecast/"
+},
+"GOOGL": {
+"c": [
+43,
+11,
+7,
+0,
+0
+],
+"avg": 391.43,
+"lo": 300,
+"hi": 500,
+"cur": "USD",
+"d": "2026-12-16",
+"src": "https://stockanalysis.com/stocks/googl/forecast/"
+},
+"AMZN": {
+"c": [
+46,
+14,
+3,
+0,
+0
+],
+"avg": 327.2,
+"lo": 230,
+"hi": 405,
+"cur": "USD",
+"d": "2026-12-18",
+"src": "https://stockanalysis.com/stocks/amzn/forecast/"
+},
+"META": {
+"c": [
+46,
+11,
+5,
+0,
+1
+],
+"avg": 842.92,
+"lo": 685,
+"hi": 1050,
+"cur": "USD",
+"d": "2026-12-11",
+"src": "https://stockanalysis.com/stocks/meta/forecast/"
+},
+"TSLA": {
+"c": [
+15,
+6,
+23,
+2,
+1
+],
+"avg": 406.91,
+"lo": 128.11,
+"hi": 600,
+"cur": "USD",
+"d": "2026-12-18",
+"src": "https://stockanalysis.com/stocks/tsla/forecast/"
+},
+"LLY": {
+"c": [
+21,
+5,
+4,
+1,
+1
+],
+"avg": 1510,
+"lo": 940,
+"hi": 1750,
+"cur": "USD",
+"d": "2026-12-10",
+"src": "https://stockanalysis.com/stocks/lly/forecast/"
+},
+"JPM": {
+"c": [
+11,
+5,
+11,
+0,
+0
+],
+"avg": 371.83,
+"lo": 312,
+"hi": 425,
+"cur": "USD",
+"d": "2026-12-17",
+"src": "https://stockanalysis.com/stocks/jpm/forecast/"
+},
+"V": {
+"c": [
+28,
+9,
+4,
+1,
+0
+],
+"avg": 456.24,
+"lo": 330,
+"hi": 500,
+"cur": "USD",
+"d": "2026-12-04",
+"src": "https://stockanalysis.com/stocks/v/forecast/"
+},
+"COST": {
+"c": [
+19,
+5,
+15,
+1,
+1
+],
+"avg": 1109,
+"lo": 770,
+"hi": 1315,
+"cur": "USD",
+"d": "2026-12-12",
+"src": "https://stockanalysis.com/stocks/cost/forecast/"
+},
+"KO": {
+"c": [
+13,
+7,
+4,
+1,
+0
+],
+"avg": 97.75,
+"lo": 80,
+"hi": 106,
+"cur": "USD",
+"d": "2026-11-03",
+"src": "https://stockanalysis.com/stocks/ko/forecast/"
+},
+"JNJ": {
+"c": [
+11,
+5,
+5,
+0,
+2
+],
+"avg": 284.67,
+"lo": 220,
+"hi": 320,
+"cur": "USD",
+"d": "2026-12-09",
+"src": "https://stockanalysis.com/stocks/jnj/forecast/"
+},
+"NFLX": {
+"c": [
+26,
+6,
+18,
+0,
+2
+],
+"avg": 83.81,
+"lo": 57,
+"hi": 126,
+"cur": "USD",
+"d": "2026-12-11",
+"src": "https://stockanalysis.com/stocks/nflx/forecast/"
+},
+"ASML.AS": {
+"c": [
+31,
+7,
+2,
+0,
+1
+],
+"avg": 2108,
+"lo": 1288,
+"hi": 2600,
+"cur": "EUR",
+"d": "2026-10-21",
+"src": "https://stockanalysis.com/quote/ams/ASML/forecast/"
+},
+"SAP.DE": {
+"c": [
+19,
+5,
+5,
+0,
+0
+],
+"avg": 238.93,
+"lo": 175,
+"hi": 290,
+"cur": "EUR",
+"d": "2026-10-26",
+"src": "https://stockanalysis.com/quote/etr/SAP/forecast/"
+},
+"MC.PA": {
+"c": [
+13,
+3,
+10,
+0,
+1
+],
+"avg": 491.54,
+"lo": 415,
+"hi": 590,
+"cur": "EUR",
+"d": "2026-10-19",
+"src": "https://stockanalysis.com/quote/epa/MC/forecast/"
+}
+}
