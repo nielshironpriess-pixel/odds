@@ -3,11 +3,11 @@
   const get = k => { try { return localStorage.getItem('medvind.' + k); } catch { return null; } };
   const fail = code => Object.assign(new Error(code), { code });
   const status = fetch('/api/profile').then(r => r.json()).catch(() => ({}));
-  const missing = () => { try { return Object.values(JSON.parse(get('state'))?.custom || {}).map(c => c.isin).sort().join(','); } catch { return ''; } };
+  const missing = k => { try { return Object.values(JSON.parse(get('state'))?.custom || {}).map(c => c[k]).filter(Boolean).sort().map(encodeURIComponent).join(','); } catch { return ''; } };
   const snap = v => ({ exists: v != null, data: () => v, metadata: { fromCache: false } });
 
   async function prices(w) {
-    const r = await fetch(`/api/market?w=${w}&x=${missing()}`).catch(() => null);
+    const r = await fetch(`/api/market?w=${w}&x=${missing('isin')}&y=${missing('sym')}`).catch(() => null);
     if (r?.ok) return r.json();
     return (await fetch(`market-${w}.json`)).json();
   }
@@ -58,6 +58,8 @@
   }
 
   self.MEDVIND_WEB = {
+    // Søger på alle børser. Giver null, hvis kilden ikke svarer.
+    search: q => fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.ok ? r.json() : null).catch(() => null),
     // Vises ved start, indtil man logger ind eller vælger at fortsætte uden profil.
     async welcome(sheet, say, next) {
       const s = await status; if (!s.store || s.name || get('gaest')) { next(); return; }

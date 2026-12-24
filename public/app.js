@@ -18,16 +18,18 @@ let M = null, S = null, brief = null, db = null, sample = null, canWeb = false, 
 const fresh = () => ({ v: 2, risk: 0, monthly: 1000, years: 10, buffer: true, cash: 0, plan: true, planned: '', trades: [], orders: [], watch: [], custom: {}, brief: null });
 const D = () => M.daily, last = () => D().dates.length - 1;
 function dk(id, w = 'daily') { const k = w + id; if (cache[k]) return cache[k]; const u = BY[id], a = M[w].s[id] || [], f = u.type === 'index' || u.cur === 'DKK' ? null : M[w].s['FX_' + u.cur]; return cache[k] = f ? a.map((v, i) => v * f[i]) : a; }
+// Papirer, der er kommet på børsen for nylig, har først rigtige kurser fra denne plads i rækken.
+const st0 = (id, w = 'daily') => { const f = M[w].from?.[id]; return f ? Math.max(0, M[w].dates.findIndex(d => d >= f)) : 0; };
 const has = id => (M.daily.s[id] || []).length > 1;
 const px = (id, i = last()) => dk(id)[i];
 const rows = () => UNI.filter(u => TYPES[u.type] && has(u.id));
 function stat(id) {
   const k = 'st' + id; if (cache[k]) return cache[k];
-  const a = dk(id), w = dk(id, 'weekly'), n = a.length - 1, r = b => n >= b ? a[n] / a[n - b] - 1 : a[n] / a[0] - 1;
+  const z = st0(id), a = dk(id).slice(z), w = dk(id, 'weekly').slice(st0(id, 'weekly')), n = a.length - 1, r = b => n >= b ? a[n] / a[n - b] - 1 : a[n] / a[0] - 1;
   const lr = a.slice(1).map((v, i) => Math.log(v / a[i])), m = lr.reduce((s, v) => s + v, 0) / lr.length;
   let top = 0, dd = 0; for (const v of w) { top = Math.max(top, v); dd = Math.min(dd, v / top - 1); }
   const s200 = a.slice(-200), avg = s200.reduce((s, v) => s + v, 0) / s200.length;
-  const di = Math.max(1, D().dates.indexOf(D().day?.[id] || '')); return cache[k] = { d1: a[di > 1 ? di : n] / a[(di > 1 ? di : n) - 1] - 1, m1: r(21), m3: r(63), y1: r(260), y5: w.length ? w[w.length - 1] / w[0] - 1 : null, mom: n > 40 ? a[n - 21] / a[Math.max(0, n - 252)] - 1 : 0, vol: Math.sqrt(lr.reduce((s, v) => s + (v - m) ** 2, 0) / lr.length) * Math.sqrt(252), dd, trend: a[n] / avg - 1, top: a[n] / Math.max(...a) - 1 };
+  const di = Math.max(1, D().dates.indexOf(D().day?.[id] || '') - z); return cache[k] = { d1: a[di > 1 ? di : n] / a[(di > 1 ? di : n) - 1] - 1, m1: r(21), m3: r(63), y1: r(260), y5: w.length && !st0(id, 'weekly') ? w[w.length - 1] / w[0] - 1 : null, mom: n > 40 ? a[n - 21] / a[Math.max(0, n - 252)] - 1 : 0, vol: Math.sqrt(lr.reduce((s, v) => s + (v - m) ** 2, 0) / lr.length) * Math.sqrt(252), dd, trend: a[n] / avg - 1, top: a[n] / Math.max(...a) - 1 };
 }
 
 // ---------- portefølje ----------
@@ -53,7 +55,7 @@ function drift() { const { p, t } = target(); if (!p.inv) return 0; let d = 0; f
 const addOrder = (id, q) => { S.orders = S.orders.filter(o => !(o.id === id && Math.sign(o.q) === Math.sign(q))); S.orders.push({ k: Math.random().toString(36).slice(2, 9), id, q, t: Date.now() }); };
 function rebalance() { const { p, t } = target(); let n = 0; for (const id in t) { const d = t[id] - own(p, id), q = Math.round(d / px(id)); if (q && Math.abs(d) > Math.max(2000, p.inv * .02)) { addOrder(id, q); n++; } } return n; }
 const month = () => iso(new Date()).slice(0, 7);
-const cust = () => { for (const [id, c] of Object.entries(S?.custom || {})) BY[id] = { id, sym: c.isin, name: c.name, type: 'stock', cur: M?.daily.cur?.[id] || 'DKK', sector: has(id) ? 'Fra Nordnet' : 'Kurs mangler', desc: 'Hentet fra din Nordnet-fil.', own: 1 }; };
+const cust = () => { for (const [id, c] of Object.entries(S?.custom || {})) BY[id] = { id, sym: c.isin || c.sym, name: c.name, type: c.type || 'stock', cur: M?.daily.cur?.[id] || 'DKK', sector: M && !has(id) ? 'Kurs mangler' : c.ex || 'Fra Nordnet', desc: c.sym ? `Handles på børsen: ${c.ex}. Du har selv fundet papiret, så scouten giver det ikke en score.` : 'Hentet fra din Nordnet-fil.', own: 1 }; };
 
 // ---------- lagring ----------
 function save() { dirty = true; LS.set('state', S); clearTimeout(saveT); saveT = setTimeout(push, 700); }
@@ -72,7 +74,7 @@ async function connect() {
   } catch { }
   const load = async () => { const [a, b] = await Promise.all([get('market/daily'), get('market/weekly')]); if (a && b) useMarket({ asof: a.asof, src: a.src, daily: a, weekly: b }); else await offline(); };
   try { await load(); } catch { await offline(); } clearTimeout(timer);
-  try { let first = true; db.doc('market/weekly').onSnapshot(() => { if (first) { first = false; return; } setTimeout(() => load().catch(() => { }), 2500); }); db.doc('brief/latest').onSnapshot(s => { brief = s.exists ? s.data() : null; if (M) draw(); }); } catch { }
+  try { let first = true; db.doc('market/weekly').onSnapshot(() => { if (first) { first = false; return; } setTimeout(() => load().catch(() => { }), WEB ? 0 : 2500); }); db.doc('brief/latest').onSnapshot(s => { brief = s.exists ? s.data() : null; if (M) draw(); }); } catch { }
   draw();
 }
 
@@ -131,8 +133,26 @@ function market() {
   $('markedT').innerHTML = `<div class="pulse">${pulse()}</div>${briefCard(true)}`; const F = [['alle', 'Alle'], ['etf', 'Fonde'], ['dk', 'Danske'], ['us', 'Udenlandske'], ['bond', 'Obligationer'], ['crypto', 'Krypto']]; seg($('mF'), F, mf, k => { mf = k; mlist(); seg($('mF'), F, mf, $('mF').onclick && (x => { mf = x; market(); })); }); mlist();
 }
 const inF = (u, f) => f === 'alle' || (f === 'dk' ? u.type === 'stock' && u.cur === 'DKK' : f === 'us' ? u.type === 'stock' && u.cur !== 'DKK' : f === 'bond' ? ['bond', 'cash', 'gold'].includes(u.type) : u.type === f);
-function mlist() { const q = $('q').value.trim().toLowerCase(), l = rows().filter(u => q ? (u.name + u.sym + u.sector + u.desc).toLowerCase().includes(q) : inF(u, mf)); $('mL').innerHTML = l.map(u => item(u, `<b>${kp(px(u.id))}</b><small>${chg(stat(u.id).d1)}</small>`)).join('') || '<p class="pad">Ingen træffere. Prøv et andet navn, eller spørg Claude under Råd.</p>'; }
-$('q').oninput = mlist;
+function mlist() { const q = $('q').value.trim().toLowerCase(), l = [...rows(), ...Object.keys(S.custom).filter(id => BY[id] && has(id)).map(id => BY[id])].filter(u => q ? (u.name + u.sym + u.sector + u.desc).toLowerCase().includes(q) : inF(u, mf)); $('mL').innerHTML = l.map(u => item(u, `<b>${kp(px(u.id))}</b><small>${chg(stat(u.id).d1)}</small>`)).join('') + '<div id="mX"></div>'; wide(q, l.length); }
+const NOHIT = '<p class="pad">Ingen træffere. Prøv et andet navn, eller spørg Claude under Råd.</p>';
+let wideT = 0, wideL = [];
+// Medvinds egen liste er kort, så søgningen fortsætter på alle børser.
+function wide(q, n) {
+  clearTimeout(wideT); const el = $('mX'); if (q.length < 2 || !WEB) { if (!n) el.innerHTML = NOHIT; return; } if (!n) el.innerHTML = '<p class="pad"><span class="dots">Søger på børserne </span></p>';
+  wideT = setTimeout(async () => {
+    const got = await WEB.search(q); if (!el.isConnected) return; if (!got) { el.innerHTML = '<p class="pad">Søgningen på børserne virker ikke lige nu. Prøv igen om lidt.</p>'; return; }
+    const have = new Set(Object.values(BY).filter(u => !u.own || has(u.id)).map(u => u.sym)); wideL = got.filter(x => !have.has(x.sym));
+    el.innerHTML = wideL.length ? '<p class="mute s" style="padding:12px 14px 2px">Fra børserne</p>' + wideL.map((x, i) => `<button class="it nos" data-look="${i}">${av(x)}<span><b class="n">${esc(x.name)}</b><small>${esc(x.ex)}</small></span><span class="r"><small>${esc(x.sym)}</small></span></button>`).join('') : n ? '' : NOHIT;
+    el.onclick = e => { const b = e.target.closest('[data-look]'); if (b && S.risk) look(wideL[b.dataset.look]); };
+  }, 350);
+}
+function look(x) {
+  const id = 'Y' + x.sym, used = new Set([...S.trades, ...S.orders].map(o => o.id).concat(S.watch));
+  for (const k of Object.keys(S.custom)) if (k[0] === 'Y' && !used.has(k)) delete S.custom[k];
+  S.custom[id] = { sym: x.sym, name: x.name, type: x.type, ex: x.ex }; cust(); save(); if (has(id)) { openU(id); return; } wish();
+  sheet(x.name, '<p id="lkP"><span class="dots">Henter kurser </span></p>', () => { let n = 0; const p = $('lkP'), t = setInterval(() => { if (!p.isConnected) clearInterval(t); else if (has(id)) { clearInterval(t); openU(id); } else if (++n > 80) { clearInterval(t); p.textContent = 'Yahoo Finance har ingen brugbare kurser på det her papir lige nu.'; } }, 300); });
+}
+$('q').oninput = () => { const on = !!$('q').value.trim(), was = $('markedT').hidden; $('markedT').hidden = on; if (on !== was) scrollTo(0, 0); mlist(); }; // Mens man søger, står træfferne øverst
 
 // ---------- scout ----------
 const FN = { mom: 'Medvind', trend: 'Retning', calm: 'Ro', hard: 'Robusthed' };
@@ -212,8 +232,8 @@ function pengeV() {
 // ---------- ark ----------
 function openU(id) {
   const u = BY[id]; if (!u) return; if (!has(id)) { sheet(u.name, `<p>Medvind har ikke kurser på det her papir endnu og regner med din seneste handelskurs, ${kr(val(id))} Kurser på nye papirer kommer med ved den daglige opdatering, hvis Yahoo Finance har dem.</p><button class="btn mt" id="uS">Registrér salg</button>`, () => $('uS').onclick = () => record(id, -1)); return; } const s = stat(id), p = port(), h = p.l.find(x => x.id === id), x = scored().find(y => y.u.id === id); let r = '1Å';
-  sheet(u.name, `<p class="mute">${esc(u.sym)}, ${esc(u.sector)}</p><div class="row" style="justify-content:space-between;margin-top:6px"><b style="font-size:32px;letter-spacing:-.03em">${kp(px(id))}</b><span id="uC"></span></div><div class="ch" id="uG"></div><div class="seg" id="uR" style="background:var(--glass2)"></div><p class="mt">${esc(u.desc)}</p><div class="row mt">${u.type === 'crypto' ? '' : `<button class="btn" id="uB">Køb</button>`}${h ? '<button class="btn alt" id="uS">Sælg</button>' : ''}<button class="btn alt" id="uO">Jeg ejer den</button><button class="btn alt" id="uW" aria-pressed="${S.watch.includes(id)}">${S.watch.includes(id) ? 'Følger' : 'Følg'}</button></div>${h ? `<p class="mt">Du ejer for <b>${kr(h.v)}</b>, ${nf(h.q % 1 ? 2 : 0).format(h.q)} stk. og ${nf(1).format(h.v / p.tot * 100)} % af porteføljen. Resultat: <b>${chg(h.v / h.c - 1)}</b></p>` : ''}<div class="stats"><div>Seneste år<b>${pc(s.y1)}</b></div><div>Fem år<b>${s.y5 === null ? 'Ukendt' : pc(s.y5, 0)}</b></div><div>Udsving om året<b>${nf().format(s.vol * 100)} %</b></div><div>Største fald i fem år<b>${pc(s.dd, 0)}</b></div></div>${x ? `<h3>Scoutens score: ${x.s} af 100</h3><div class="bars" style="margin-top:10px">${Object.keys(FN).map(n => `<div><span>${FN[n]}</span><i style="--w:${x.f[n]}%"></i><b>${x.f[n]}</b></div>`).join('')}</div>` : ''}${sample && canWeb ? '<div id="uA" class="mt"><button class="btn alt full" id="uAB">Lad Claude undersøge nyheder og risici</button></div>' : ''}${h || u.type === 'stock' ? '<p class="mute s mt">Alle kurser er regnet om til kroner og er uden udbytte. Historisk afkast siger ikke, hvad der sker fremover.</p>' : ''}`, el => {
-    const g = () => { const w = r === '5Å' ? 'weekly' : 'daily', n = RN[r] || 1e9, v = dk(id, w).slice(-n), d = M[w].dates.slice(-n); chart($('uG'), d, v, kp); $('uC').innerHTML = `<b>${chg(v[v.length - 1] / v[0] - 1)}</b>`; seg($('uR'), Object.keys(RN).map(k => [k, k]), r, k => { r = k; g(); }); }; g();
+  sheet(u.name, `<p class="mute">${esc(u.sym)}, ${esc(u.sector)}</p><div class="row" style="justify-content:space-between;margin-top:6px"><b style="font-size:32px;letter-spacing:-.03em">${kp(px(id))}</b><span id="uC"></span></div><div class="ch" id="uG"></div><div class="seg" id="uR" style="background:var(--glass2)"></div><p class="mt">${esc(u.desc)}</p><div class="row mt">${u.type === 'crypto' ? '' : `<button class="btn" id="uB">Køb</button>`}${h ? '<button class="btn alt" id="uS">Sælg</button>' : ''}<button class="btn alt" id="uO">Jeg ejer den</button><button class="btn alt" id="uW" aria-pressed="${S.watch.includes(id)}">${S.watch.includes(id) ? 'Følger' : 'Følg'}</button></div>${h ? `<p class="mt">Du ejer for <b>${kr(h.v)}</b>, ${nf(h.q % 1 ? 2 : 0).format(h.q)} stk. og ${nf(1).format(h.v / p.tot * 100)} % af porteføljen. Resultat: <b>${chg(h.v / h.c - 1)}</b></p>` : ''}<div class="stats"><div>${st0(id) ? 'Siden ' + dato(D().from[id]) : 'Seneste år'}<b>${pc(s.y1)}</b></div><div>Fem år<b>${s.y5 === null ? 'Ukendt' : pc(s.y5, 0)}</b></div><div>Udsving om året<b>${nf().format(s.vol * 100)} %</b></div><div>${st0(id, 'weekly') ? 'Største fald' : 'Største fald i fem år'}<b>${pc(s.dd, 0)}</b></div></div>${x ? `<h3>Scoutens score: ${x.s} af 100</h3><div class="bars" style="margin-top:10px">${Object.keys(FN).map(n => `<div><span>${FN[n]}</span><i style="--w:${x.f[n]}%"></i><b>${x.f[n]}</b></div>`).join('')}</div>` : ''}${sample && canWeb ? '<div id="uA" class="mt"><button class="btn alt full" id="uAB">Lad Claude undersøge nyheder og risici</button></div>' : ''}${h || u.type === 'stock' ? '<p class="mute s mt">Alle kurser er regnet om til kroner og er uden udbytte. Historisk afkast siger ikke, hvad der sker fremover.</p>' : ''}`, el => {
+    const g = () => { const w = r === '5Å' ? 'weekly' : 'daily', n = RN[r] || 1e9, z = st0(id, w), v = dk(id, w).slice(z).slice(-n), d = M[w].dates.slice(z).slice(-n); chart($('uG'), d, v, kp); $('uC').innerHTML = `<b>${chg(v[v.length - 1] / v[0] - 1)}</b>`; seg($('uR'), Object.keys(RN).map(k => [k, k]), r, k => { r = k; g(); }); }; g();
     if ($('uB')) $('uB').onclick = () => order(id, 1); $('uO').onclick = () => record(id, 1); if (h) $('uS').onclick = () => order(id, -1);
     $('uW').onclick = e => { const i = S.watch.indexOf(id); i < 0 ? S.watch.push(id) : S.watch.splice(i, 1); save(); e.target.textContent = i < 0 ? 'Følger' : 'Følg'; e.target.setAttribute('aria-pressed', i < 0); draw(); };
     if ($('uAB')) $('uAB').onclick = async () => { const o = $('uA'); o.innerHTML = '<div class="m a"><span class="dots">Søger efter nyheder </span></div>'; try { const a = await sample(`${RULES}\n\nDato i dag: ${iso(new Date())}. Undersøg ${u.name} (${u.sym}) på nettet. Skriv: hvad der er sket for nylig, det stærkeste argument for, det stærkeste argument imod, og hvad man skal holde øje med. Slut med en samlet vurdering på én sætning.`, { webSearch: true, onText: ({ text }) => { if (o.isConnected) o.firstChild.innerHTML = md(text); } }); if (o.isConnected) o.innerHTML = `<div class="m a">${md(a.text)}${links(a.sources)}</div>`; } catch (e) { if (o.isConnected) o.innerHTML = `<p>${ERR(e)}</p>`; } };
@@ -263,7 +283,7 @@ function imp() {
     $('imB').onclick = () => { const was = JSON.stringify([S.trades, S.cash, S.custom]), have = new Set($('imR').checked ? [] : S.trades.map(x => x.x)); if ($('imR').checked) S.trades = []; for (const x of r.out) { if (have.has(x.x)) continue; if (x.id[0] === 'X' && x.id.length === 13) S.custom[x.id] = { isin: x.isin, name: x.name || x.isin }; S.trades.push({ id: x.id, q: x.q, px: x.px, fee: x.fee, d: x.d, x: x.x }); } if (r.bal && $('imC').checked) S.cash = Math.max(0, r.bal.v); cust(); save(); wish(); shut(); go('hjem'); draw(); Sea.sail(); say(`Hentede ${r.out.length} handler`, 'Fortryd', () => { [S.trades, S.cash, S.custom] = JSON.parse(was); save(); draw(); }); };
   });
 }
-async function wish() { const it = Object.fromEntries(Object.entries(S.custom).filter(([id]) => !has(id)).map(([, c]) => [c.isin, c.name])); if (db && Object.keys(it).length) try { await db.doc('wanted/list').set({ items: it }); } catch { } }
+async function wish() { const it = Object.fromEntries(Object.entries(S.custom).filter(([id]) => !has(id)).map(([, c]) => [c.isin || c.sym, c.name])); if (db && Object.keys(it).length) try { await db.doc('wanted/list').set({ items: it }); } catch { } }
 function settings() {
   sheet('Indstillinger', `<h3>Risiko</h3><div id="sW"></div><div class="fld"><div><label for="sM">Hver måned</label><b id="sMo">${kr(S.monthly)}</b></div><input type="range" id="sM" min="0" max="10000" step="250" value="${S.monthly}"></div><div class="fld"><div><label for="sY">Tidshorisont</label><b id="sYo">${S.years} år</b></div><input type="range" id="sY" min="1" max="30" value="${S.years}"></div><label class="sw mt"><input type="checkbox" id="sBu" ${S.buffer ? 'checked' : ''}><i></i><span>Jeg har en buffer til uforudsete udgifter</span></label><h3 class="mt">Kurser</h3><p>${srcTxt()}</p><div class="row mt"><button class="btn alt" id="sQ">Tag risikotesten igen</button><button class="btn alt" id="sX">Start forfra</button><claude-share></claude-share></div><div id="sWeb"></div><details class="mt"><summary>Flyt data til en anden enhed</summary><p class="s">Kopiér koden her, og sæt den ind samme sted i Medvind på den anden enhed. Den indeholder hele din portefølje, så del den ikke.</p><button class="btn alt mt" id="mvC">Kopiér mine data</button><div class="fld"><div><label for="mvI">Indsæt data</label></div><input class="f" id="mvI" autocomplete="off"></div><button class="btn alt mt" id="mvB">Erstat med indsatte data</button></details>`, () => {
     const w = n => { S.risk = n; save(); wind($('sW'), n, w); draw(); }; wind($('sW'), S.risk, w); for (const [i, k, f] of [['sM', 'monthly', kr], ['sY', 'years', v => v + ' år']]) { ranged($(i)); $(i).addEventListener('input', () => { S[k] = +$(i).value; $(i + 'o').textContent = f(S[k]); save(); }); $(i).addEventListener('change', draw); }
