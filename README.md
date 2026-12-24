@@ -9,10 +9,10 @@ Almindelig HTML/CSS/JavaScript uden build plus Vercel-funktioner.
 | Navn | Hvad |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Nøglen, som Claude-svarene betales med |
-| `APP_KODE` | Appens kode. Uden den er Claude slået fra, så andre ikke kan bruge nøglen |
-| `BLOB_STORE_ID` | Kommer med det private Blob-lager på Vercel, som deler porteføljen mellem enheder. Kræver, at `APP_KODE` er mindst 12 tegn |
+| `APP_KODE` | Skal bruges for at oprette flere profiler efter den første, så fremmede ikke kan bruge nøglen |
+| `BLOB_STORE_ID` | Kommer med det private Blob-lager på Vercel, hvor profiler og porteføljer ligger |
 
-Uden lager ligger porteføljen kun i browseren.
+Uden profil ligger porteføljen kun i browseren. Adgangskoder gemmes kun som scrypt-hash.
 
 ## Filer
 
@@ -21,5 +21,6 @@ Uden lager ligger porteføljen kun i browseren.
 | `public/` | Appen. `web.js` forbinder den med funktionerne |
 | `api/market.js` | Kurser fra Yahoo Finance, gemt i cache i 5 minutter |
 | `api/ask.js` | Claude med websøgning |
-| `api/state.js` | Porteføljen, hvis der er et lager |
+| `api/profile.js` | Opret profil, log ind og log ud |
+| `api/state.js` | Profilens portefølje |
 | `sync.sh` | Henter en ny udgave af appens filer ind i `public/` |

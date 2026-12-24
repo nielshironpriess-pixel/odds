@@ -1,12 +1,8 @@
 // Broen mellem Medvind og Vercel: samme grænseflade som appen bruger på claude.ai.
 {
   const get = k => { try { return localStorage.getItem('medvind.' + k); } catch { return null; } };
-  const put = (k, v) => { try { v ? localStorage.setItem('medvind.' + k, v) : localStorage.removeItem('medvind.' + k); } catch { } };
-  // Koden fra Odds, der tidligere lå på samme adresse, gælder stadig.
-  const old = () => { try { const v = localStorage.getItem('odds.kode') || ''; return v[0] === '"' ? JSON.parse(v) : v; } catch { return ''; } };
-  const head = () => ({ 'x-kode': encodeURIComponent(get('code') || old()) });
   const fail = code => Object.assign(new Error(code), { code });
-  const status = fetch('/api/status', { headers: head() }).then(r => r.json()).catch(() => ({}));
+  const status = fetch('/api/profile').then(r => r.json()).catch(() => ({}));
   const missing = () => { try { return Object.values(JSON.parse(get('state'))?.custom || {}).map(c => c.isin).sort().join(','); } catch { return ''; } };
   const snap = v => ({ exists: v != null, data: () => v, metadata: { fromCache: false } });
 
@@ -17,19 +13,19 @@
   }
   const docs = {
     'market/daily': () => prices('daily'), 'market/weekly': () => prices('weekly'),
-    state: async () => { const r = await fetch('/api/state', { headers: head() }); if (!r.ok) throw fail('unavailable'); return (await r.json()).state; }
+    state: async () => { const r = await fetch('/api/state'); if (!r.ok) throw fail('unavailable'); return (await r.json()).state; }
   };
   let refresh; // nye papirer skal have kurser med det samme
   const doc = path => ({
     get: async () => snap(docs[path] ? await docs[path]() : null),
-    set: async v => { if (path === 'wanted/list') { refresh?.(); return; } if (path !== 'state') return; const r = await fetch('/api/state', { method: 'PUT', headers: head(), body: JSON.stringify(v) }); if (!r.ok) throw fail('unavailable'); },
+    set: async v => { if (path === 'wanted/list') { refresh?.(); return; } if (path !== 'state') return; const r = await fetch('/api/state', { method: 'PUT', body: JSON.stringify(v) }); if (!r.ok) throw fail('unavailable'); },
     onSnapshot: fn => { if (path === 'brief/latest') fetch('brief.json').then(r => r.json()).then(v => fn(snap(v)), () => { }); else fn(snap(null)); if (path === 'market/weekly') { refresh = () => fn(snap(null)); setInterval(() => document.hidden || fn(snap(null)), 300000); } }
   });
   const db = { doc, collection: () => ({ doc }) };
 
   const sample = async (input, o = {}) => {
     const messages = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
-    const r = await fetch('/api/ask', { method: 'POST', headers: { ...head(), 'content-type': 'application/json' }, body: JSON.stringify({ messages, webSearch: !!o.webSearch }) });
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, webSearch: !!o.webSearch }) });
     if (!r.ok) throw fail(r.status === 401 ? 'not_granted' : 'failed');
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
     for (;;) {
@@ -42,22 +38,46 @@
   sample.limits = async () => ({ webSearch: true });
   sample.json = async (input, o) => { const { text } = await sample(input, o); return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); };
 
+  const act = async body => { const r = await fetch('/api/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null); return r ? { ok: r.ok, ...await r.json().catch(() => ({})) } : { ok: false }; };
+  const SAY = { bad_name: 'Skriv et navn på mindst 2 tegn', short_password: 'Adgangskoden skal være på mindst 10 tegn', code_needed: 'Appens kode passer ikke', name_taken: 'Navnet er taget. Log ind i stedet, eller vælg et andet', wrong_login: 'Navn eller adgangskode passer ikke' };
+  const forget = () => { for (const k of ['state', 'code', 'gaest']) try { localStorage.removeItem('medvind.' + k); } catch { } };
+
+  // Formularen er en rigtig loginformular, så telefonens adgangskoder kan udfylde og gemme den.
+  async function form(el, isNew, say, guest) {
+    const code = isNew && (await act({ action: 'needs_code' })).code; if (!el.isConnected) return;
+    el.innerHTML = `<form method="post"><div class="fld"><div><label for="pN">Navn eller e-mail</label></div><input class="f" id="pN" name="username" autocomplete="username" autocapitalize="none" required></div><div class="fld"><div><label for="pP">Adgangskode</label></div><input class="f" id="pP" name="password" type="password" autocomplete="${isNew ? 'new-password' : 'current-password'}" ${isNew ? 'minlength="10"' : ''} required></div>${isNew ? '<p class="mute s">Mindst 10 tegn. Gem den i telefonens adgangskoder, for den kan ikke sendes til dig, hvis du glemmer den.</p>' : ''}${code ? '<div class="fld"><div><label for="pK">Appens kode</label></div><input class="f" id="pK" autocomplete="off" required></div><p class="mute s">Det er APP_KODE fra Vercel. Den skal kun bruges, når der oprettes en ny profil.</p>' : ''}<p id="pE" role="alert"></p><button class="btn full mt" type="submit">${isNew ? 'Opret profil' : 'Log ind'}</button></form><div class="row mt"><button class="btn alt" id="pS">${isNew ? 'Jeg har en profil' : 'Opret ny profil'}</button>${guest ? '<button class="btn alt" id="pG">Fortsæt uden profil</button>' : ''}</div>`;
+    const $ = id => el.querySelector('#' + id);
+    $('pS').onclick = () => form(el, !isNew, say, guest);
+    if (guest) $('pG').onclick = () => { try { localStorage.setItem('medvind.gaest', '1'); } catch { } document.getElementById('shX').click(); guest(); };
+    el.querySelector('form').onsubmit = async e => {
+      e.preventDefault(); const b = el.querySelector('[type=submit]'); b.disabled = true; $('pE').textContent = '';
+      const r = await act({ action: isNew ? 'create' : 'login', name: $('pN').value, password: $('pP').value, code: $('pK')?.value });
+      if (r.ok) { location.reload(); return; }
+      b.disabled = false; $('pE').textContent = SAY[r.error] || 'Det lykkedes ikke. Prøv igen om lidt.';
+    };
+  }
+
   self.MEDVIND_WEB = {
+    // Vises ved start, indtil man logger ind eller vælger at fortsætte uden profil.
+    async welcome(sheet, say, next) {
+      const s = await status; if (!s.store || s.name || get('gaest')) { next(); return; }
+      sheet('Din profil', '<p>Log ind, så er din portefølje den samme på telefon og computer.</p><div id="pF"></div>', el => form(el.querySelector('#pF'), false, say, next));
+    },
     async mount(el, say) {
-      const s = await status; if (!el.isConnected) return;
-      const box = document.createElement('div'); box.className = 'fld';
-      box.innerHTML = `<h3 class="mt">Adgangskode</h3><p></p>${s.ready ? '<label for="wC" class="s">Kode</label><input class="f" id="wC" type="password" autocomplete="current-password"><button class="btn alt mt" id="wB">Gem koden</button>' : ''}`;
-      box.querySelector('p').textContent = !s.ready ? 'Koden er ikke sat op på Vercel endnu, så dine data ligger kun på denne enhed.' : s.ok ? `Koden er godkendt. ${s.claude ? 'Claude er slået til.' : 'Claude mangler en API-nøgle på Vercel.'} ${s.sync ? 'Dine data følger med på alle enheder.' : s.store && !s.strong ? 'Koden skal være mindst 12 tegn, før dine data kan følge med på alle enheder. Skift APP_KODE på Vercel.' : 'Dine data ligger kun på denne enhed.'}` : 'Skriv koden for at slå Claude og synkronisering til på denne enhed.';
-      el.append(box);
-      if (s.ready) box.querySelector('#wB').onclick = async () => { put('code', box.querySelector('#wC').value.trim()); const n = await fetch('/api/status', { headers: head() }).then(r => r.json()).catch(() => ({})); if (n.ok) location.reload(); else say('Koden passer ikke'); };
+      const s = await status; if (!el.isConnected || !s.store) return;
+      el.innerHTML = '<h3 class="mt">Profil</h3><p></p><div></div>'; const [p, box] = [el.children[1], el.children[2]];
+      if (!s.name) { p.textContent = 'Log ind for at gemme din portefølje og slå Claude til.'; form(box, false, say); return; }
+      p.textContent = `Du er logget ind som ${s.name}. Din portefølje følger med på alle enheder.`;
+      box.innerHTML = '<button class="btn alt mt">Log ud</button>';
+      box.firstChild.onclick = async () => { if ((await act({ action: 'logout' })).ok) { forget(); location.reload(); } else say('Kunne ikke logge ud. Prøv igen.'); };
     }
   };
   self.claude = {
     use: async n => {
       if (n === 'db') return db;
       const s = await status;
-      if (n === 'user') return s.ok && s.sync ? { id: async () => 'me' } : null;
-      if (n === 'sample') return s.ok && s.claude ? sample : null;
+      if (n === 'user') return s.name ? { id: async () => 'me' } : null;
+      if (n === 'sample') return s.claude ? sample : null;
       return null;
     }
   };

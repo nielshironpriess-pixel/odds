@@ -10,7 +10,7 @@ const chg = n => `<span class="${cls(n)}">${arr(n)}${pc(n)}</span>`;
 const dato = (d, o = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(typeof d === 'string' && d.length === 10 ? d + 'T12:00' : d).toLocaleDateString('da-DK', o);
 const NN = 'https://www.nordnet.dk/', BYISIN = Object.fromEntries(Object.entries(ISIN).map(([k, v]) => [v, k]));
 const num = v => { let t = String(v ?? '').replace(/[^\d,.\-−]/g, '').replace('−', '-'); const c = t.lastIndexOf(','), p = t.lastIndexOf('.'); if (c > p) t = t.replace(/\./g, '').replace(',', '.'); else if (c >= 0 || (t.match(/\./g) || []).length > 1) t = t.replace(c >= 0 ? /,/g : /\./g, ''); return parseFloat(t) || 0; };
-const WEB = self.MEDVIND_WEB, OFF = WEB ? 'Slå Claude til med din adgangskode under Indstillinger.' : 'Claude svarer her, når du åbner appen, mens du er logget ind.';
+const WEB = self.MEDVIND_WEB, OFF = WEB ? 'Log ind på din profil under Indstillinger, så svarer Claude.' : 'Claude svarer her, når du åbner appen, mens du er logget ind.';
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem('medvind.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('medvind.' + k, JSON.stringify(v)); } catch { } } };
 
 // ---------- data ----------
@@ -68,7 +68,7 @@ async function connect() {
   const get = async p => { const s = await db.doc(p).get(); return s.exists ? JSON.parse(JSON.stringify(s.data())) : null; };
   const timer = setTimeout(offline, 8000);
   try {
-    const uid = await u?.id?.(); if (uid) { ref = db.collection('data/users/' + uid).doc('state'); const s = await ref.get(); const remote = s.exists ? JSON.parse(JSON.stringify(s.data())) : null; if (remote && !dirty) S = { ...fresh(), ...remote }; if (s.exists || s.metadata?.fromCache !== true) loaded = true; if (dirty || (!s.exists && S.risk)) push(); }
+    const uid = await u?.id?.(); if (uid) { ref = db.collection('data/users/' + uid).doc('state'); const s = await ref.get(); const remote = s.exists ? JSON.parse(JSON.stringify(s.data())) : null; if (remote && !dirty) { S = { ...fresh(), ...remote }; LS.set('state', S); } if (s.exists || s.metadata?.fromCache !== true) loaded = true; if (dirty || (!s.exists && S.risk)) push(); }
   } catch { }
   const load = async () => { const [a, b] = await Promise.all([get('market/daily'), get('market/weekly')]); if (a && b) useMarket({ asof: a.asof, src: a.src, daily: a, weekly: b }); else await offline(); };
   try { await load(); } catch { await offline(); } clearTimeout(timer);
@@ -298,7 +298,10 @@ if (/Chrome\//.test(navigator.userAgent)) { const lens = () => { const el = $('d
 const start = d => {
   S = { ...fresh(), ...(LS.get('state') || {}) }; M = LS.get('market'); if (d?.msgs) msgs = d.msgs.filter(m => m.c); if (d?.ask) $('askT').value = d.ask;
   const t = d?.tab || location.hash.slice(1); if (M) cust(); Sea.init($('sea'), f => label(f)); tab = ''; go(TABS.some(x => x[0] === t) ? t : 'hjem', 0);
-  connect().finally(() => { if (!S.risk && M && $('sheet').hidden) quiz(); });
+  const next = () => { if (!S.risk && M) quiz(); };
+  connect().finally(() => { if (WEB) WEB.welcome(sheet, say, next); else if ($('sheet').hidden) next(); });
+  // En anden enhed kan have gemt noget nyt, mens appen lå i baggrunden.
+  if (WEB) document.addEventListener('visibilitychange', async () => { if (document.hidden || !ref || !loaded || dirty || !$('sheet').hidden) return; try { const s = await ref.get(), was = JSON.stringify(S); if (!s.exists || dirty || !$('sheet').hidden) return; const now = { ...fresh(), ...s.data() }; if (JSON.stringify(now) !== was) { S = now; LS.set('state', S); cust(); draw(); wish(); } } catch { } });
 };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ tab, msgs, ask: $('askT').value })); hot?.ready ? hot.ready(start) : start(hot?.data);
 }

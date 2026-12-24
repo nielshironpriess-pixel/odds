@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { allowed, json } from '../lib/auth.js';
+import { json, session } from '../lib/auth.js';
 
 const failure = e => e instanceof Anthropic.RateLimitError ? 'rate_limited'
   : e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError ? 'not_granted' : 'failed';
@@ -13,7 +13,7 @@ function sources(m) {
 }
 
 export async function POST(req) {
-  if (!await allowed(req) || !process.env.ANTHROPIC_API_KEY) return json({ error: 'not_granted' }, 401);
+  if (!process.env.ANTHROPIC_API_KEY || !await session(req)) return json({ error: 'not_granted' }, 401);
   const body = await req.json().catch(() => null);
   const messages = body?.messages;
   const valid = Array.isArray(messages) && messages.length > 0 && messages.length <= 12 && messages.at(-1).role === 'user'
