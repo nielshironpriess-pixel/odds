@@ -47,7 +47,7 @@
       const s = await status; if (!el.isConnected) return;
       const box = document.createElement('div'); box.className = 'fld';
       box.innerHTML = `<h3 class="mt">Adgangskode</h3><p></p>${s.ready ? '<label for="wC" class="s">Kode</label><input class="f" id="wC" type="password" autocomplete="current-password"><button class="btn alt mt" id="wB">Gem koden</button>' : ''}`;
-      box.querySelector('p').textContent = !s.ready ? 'Koden er ikke sat op på Vercel endnu, så dine data ligger kun på denne enhed.' : s.ok ? `Koden er godkendt. ${s.claude ? 'Claude er slået til.' : 'Claude mangler en API-nøgle på Vercel.'} ${s.sync ? 'Dine data følger med på alle enheder.' : 'Dine data ligger kun på denne enhed.'}` : 'Skriv koden for at slå Claude og synkronisering til på denne enhed.';
+      box.querySelector('p').textContent = !s.ready ? 'Koden er ikke sat op på Vercel endnu, så dine data ligger kun på denne enhed.' : s.ok ? `Koden er godkendt. ${s.claude ? 'Claude er slået til.' : 'Claude mangler en API-nøgle på Vercel.'} ${s.sync ? 'Dine data følger med på alle enheder.' : s.store && !s.strong ? 'Koden skal være mindst 12 tegn, før dine data kan følge med på alle enheder. Skift APP_KODE på Vercel.' : 'Dine data ligger kun på denne enhed.'}` : 'Skriv koden for at slå Claude og synkronisering til på denne enhed.';
       el.append(box);
       if (s.ready) box.querySelector('#wB').onclick = async () => { put('code', box.querySelector('#wC').value.trim()); const n = await fetch('/api/status', { headers: head() }).then(r => r.json()).catch(() => ({})); if (n.ok) location.reload(); else say('Koden passer ikke'); };
     }

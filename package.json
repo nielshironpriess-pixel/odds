@@ -2,6 +2,11 @@
   "name": "medvind",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" },
-  "dependencies": { "@anthropic-ai/sdk": "1.25.0" }
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@vercel/blob": "3.0.1"
+  }
 }
