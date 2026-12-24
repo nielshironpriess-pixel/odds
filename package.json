@@ -1,17 +1,7 @@
 {
-  "name": "odds",
-  "version": "1.0.0",
+  "name": "medvind",
   "private": true,
-  "description": "Odds \u2013 AI-kampanalyse til fodbold: Claude researcher kampen og foresl\u00e5r det bedste spil (kun for sjov)",
   "type": "module",
-  "scripts": {
-    "dev": "npx --yes vercel@39 dev"
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "1.3.0",
-    "@vercel/functions": "3.12.2"
-  },
-  "engines": {
-    "node": ">=20"
-  }
+  "engines": { "node": "22.x" },
+  "dependencies": { "@anthropic-ai/sdk": "1.25.0" }
 }
