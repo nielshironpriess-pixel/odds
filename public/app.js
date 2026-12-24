@@ -297,7 +297,7 @@ if (/Chrome\//.test(navigator.userAgent)) { const lens = () => { const el = $('d
 // ---------- start ----------
 const start = d => {
   S = { ...fresh(), ...(LS.get('state') || {}) }; M = LS.get('market'); if (d?.msgs) msgs = d.msgs.filter(m => m.c); if (d?.ask) $('askT').value = d.ask;
-  const t = d?.tab || location.hash.slice(1); Sea.init($('sea'), f => label(f)); tab = ''; go(TABS.some(x => x[0] === t) ? t : 'hjem', 0); if (M) { cust(); draw(); }
+  const t = d?.tab || location.hash.slice(1); cust(); Sea.init($('sea'), f => label(f)); tab = ''; go(TABS.some(x => x[0] === t) ? t : 'hjem', 0);
   connect().finally(() => { if (!S.risk && M && $('sheet').hidden) quiz(); });
 };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ tab, msgs, ask: $('askT').value })); hot?.ready ? hot.ready(start) : start(hot?.data);
