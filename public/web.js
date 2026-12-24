@@ -19,10 +19,11 @@
     'market/daily': () => prices('daily'), 'market/weekly': () => prices('weekly'),
     state: async () => { const r = await fetch('/api/state', { headers: head() }); if (!r.ok) throw fail('unavailable'); return (await r.json()).state; }
   };
+  let refresh; // nye papirer skal have kurser med det samme
   const doc = path => ({
     get: async () => snap(docs[path] ? await docs[path]() : null),
-    set: async v => { if (path !== 'state') return; const r = await fetch('/api/state', { method: 'PUT', headers: head(), body: JSON.stringify(v) }); if (!r.ok) throw fail('unavailable'); },
-    onSnapshot: fn => { if (path === 'brief/latest') fetch('brief.json').then(r => r.json()).then(v => fn(snap(v)), () => { }); else fn(snap(null)); if (path === 'market/weekly') setInterval(() => document.hidden || fn(snap(null)), 300000); }
+    set: async v => { if (path === 'wanted/list') { refresh?.(); return; } if (path !== 'state') return; const r = await fetch('/api/state', { method: 'PUT', headers: head(), body: JSON.stringify(v) }); if (!r.ok) throw fail('unavailable'); },
+    onSnapshot: fn => { if (path === 'brief/latest') fetch('brief.json').then(r => r.json()).then(v => fn(snap(v)), () => { }); else fn(snap(null)); if (path === 'market/weekly') { refresh = () => fn(snap(null)); setInterval(() => document.hidden || fn(snap(null)), 300000); } }
   });
   const db = { doc, collection: () => ({ doc }) };
 
