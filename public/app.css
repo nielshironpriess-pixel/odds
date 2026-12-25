@@ -120,3 +120,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 #shB p a{color:inherit}
 
 .accs{display:flex;justify-content:center}.accs .seg{margin-bottom:16px}.accs .seg[hidden]{display:none}select.f{appearance:auto}
+
+/* Som en rigtig app: kun op og ned, ingen zoom og ingen markering af tekst ved langt tryk */
+html{overflow-x:clip;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body,body *{touch-action:pan-y}
+.seg,.seg *{touch-action:pan-x pan-y}.seg{overscroll-behavior-x:contain}
+@media(pointer:coarse){body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,.m,.m *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}input,textarea,select{font-size:max(16px,1em)}}
+.lh .day{text-align:right;white-space:nowrap;flex:none}.day small{display:block;font-size:13px;line-height:1.3;color:var(--mute)}.lh{align-items:center}

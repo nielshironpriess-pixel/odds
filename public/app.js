@@ -138,7 +138,7 @@ const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" st
 const quick = () => `<div class="quick wide">${Q.map(([a, t, d]) => `<button data-act="${a}"><i class="glass">${ico(d)}</i>${t}</button>`).join('')}</div>`;
 function mineCard(p, t = 'Mine aktier') {
   const move = x => has(x.id) ? x.v - x.v / (1 + stat(x.id).d1) : 0, sum = p.l.reduce((s, x) => s + move(x), 0);
-  return `<div class="glass list"><div class="lh"><h2>${esc(t)}</h2><span>Seneste dag <b class="${cls(sum)}">${sum < 0 ? '−' : '+'}${kr(Math.abs(Math.round(sum)))}</b></span></div>${p.l.map(x => item(BY[x.id], `<b>${kr(Math.round(x.v))}</b><small>${has(x.id) ? chg(stat(x.id).d1) : 'kurs mangler'}</small>`, has(x.id))).join('')}</div>`;
+  return `<div class="glass list"><div class="lh"><h2>${esc(t)}</h2><span class="day"><small>Seneste dag</small><b class="${cls(sum)}">${sum < 0 ? '−' : '+'}${kr(Math.abs(Math.round(sum)))}</b></span></div>${p.l.map(x => item(BY[x.id], `<b>${kr(Math.round(x.v))}</b><small>${has(x.id) ? chg(stat(x.id).d1) : 'kurs mangler'}</small>`, has(x.id))).join('')}</div>`;
 }
 // Stormtest: hvad et stort fald ville betyde i kroner. Faldene er S&P 500 fra top til bund.
 function storm() {
@@ -408,6 +408,11 @@ async function renew() {
   $('ref').classList.remove('spin'); turning = false;
 }
 $('ref').onclick = renew;
+// Som en rigtig app: siden kan ikke knibes større, og et dobbelttryk zoomer ikke. iOS ser bort fra viewport-reglen, så det skal stoppes her.
+for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest('input,textarea,.m,a')) e.preventDefault(); });
 // Træk ned for at opdatere på telefonen.
 { let y0 = null; addEventListener('touchstart', e => { y0 = scrollY <= 0 && $('sheet').hidden && !e.target.closest('#sea,input,textarea') ? e.touches[0].clientY : null; }, { passive: true }); addEventListener('touchend', e => { if (y0 !== null && scrollY <= 0 && e.changedTouches[0].clientY - y0 > 120) renew(); y0 = null; }); }
 $('setB').onclick = () => S?.risk ? settings() : S && M && quiz();
