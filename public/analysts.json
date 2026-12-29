@@ -476,7 +476,7 @@
 "lo": 1288,
 "hi": 2600,
 "cur": "EUR",
-"d": "2026-10-21",
+"d": "2026-10-23",
 "src": "https://stockanalysis.com/quote/ams/ASML/forecast/"
 },
 "SAP.DE": {
@@ -491,7 +491,7 @@
 "lo": 175,
 "hi": 290,
 "cur": "EUR",
-"d": "2026-10-26",
+"d": "2026-10-27",
 "src": "https://stockanalysis.com/quote/etr/SAP/forecast/"
 },
 "MC.PA": {
@@ -506,7 +506,7 @@
 "lo": 415,
 "hi": 590,
 "cur": "EUR",
-"d": "2026-10-19",
+"d": "2026-10-27",
 "src": "https://stockanalysis.com/quote/epa/MC/forecast/"
 }
 }
