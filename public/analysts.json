@@ -292,9 +292,9 @@
 0,
 2
 ],
-"avg": 231.21,
+"avg": 233.39,
 "lo": 135,
-"hi": 350,
+"hi": 360,
 "cur": "USD",
 "d": "2026-12-21",
 "src": "https://stockanalysis.com/stocks/nvda/forecast/"
@@ -326,7 +326,7 @@
 "lo": 230,
 "hi": 405,
 "cur": "USD",
-"d": "2026-12-18",
+"d": "2026-12-21",
 "src": "https://stockanalysis.com/stocks/amzn/forecast/"
 },
 "META": {
