@@ -92,16 +92,16 @@
 "ORSTED.CO": {
 "c": [
 12,
-2,
+3,
 11,
 0,
 0
 ],
-"avg": 172.3,
-"lo": 130,
-"hi": 220,
+"avg": 174,
+"lo": 150,
+"hi": 230,
 "cur": "DKK",
-"d": "2026-09-28",
+"d": "2026-12-23",
 "src": "https://stockanalysis.com/quote/cph/ORSTED/forecast/"
 },
 "DANSKE.CO": {
